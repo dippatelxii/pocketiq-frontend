@@ -1,0 +1,23 @@
+
+.container {
+  max-width: 700px;
+  margin: 60px auto;
+  padding: 24px;
+  font-family: Arial, sans-serif;
+}
+
+.success {
+  background: #e8f5e9;
+  border: 1px solid #81c784;
+  padding: 20px;
+  border-radius: 8px;
+  color: #1b5e20;
+}
+
+.error {
+  background: #ffebee;
+  border: 1px solid #e57373;
+  padding: 20px;
+  border-radius: 8px;
+  color: #b71c1c;
+}
