@@ -1,0 +1,41 @@
+<app-step-header
+  heading="What would you like PocketIQ to help you with?"
+  description="Choose what matters most to you. We will use this to make your financial overview more relevant."
+/>
+
+<form class="card editor" [formGroup]="form" (ngSubmit)="next()">
+  <fieldset>
+    <legend class="field-label">
+      Your main goal <span class="field-optional">(choose one)</span>
+    </legend>
+    <div class="goals">
+      @for (goal of goals(); track goal) {
+        <label class="goal">
+          <input
+            class="visually-hidden"
+            type="radio"
+            name="primaryFinancialGoal"
+            formControlName="primaryFinancialGoal"
+            [value]="goal"
+          />
+          <span>
+            <i><app-icon name="check" [size]="15" /></i>
+            {{ goal }}
+          </span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <app-choice-group
+    label="How often would you like to review your money?"
+    [control]="form.controls.reviewFrequency"
+    [choices]="reviewFrequencies"
+  />
+</form>
+
+@if (error()) {
+  <p class="notice notice--error" role="alert"><app-icon name="circle-alert" /> {{ error() }}</p>
+}
+
+<app-step-navigation [step]="step" [skippable]="canSkip()" [saving]="saving()" (forward)="next()" />
