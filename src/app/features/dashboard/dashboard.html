@@ -1,0 +1,345 @@
+
+<div class="dashboard-container">
+
+  <!-- Dashboard Header -->
+  <header class="dashboard-header">
+    <div>
+      <p class="eyebrow">YOUR FINANCIAL OVERVIEW</p>
+      <h1>Dashboard</h1>
+      <p class="subtitle">
+        Here's where your money stands today.
+      </p>
+    </div>
+
+    <a routerLink="/scenarios" class="scenario-button">
+      Explore What-If Scenarios <span>→</span>
+    </a>
+  </header>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="message">
+    Loading your financial overview...
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!loading && errorMessage" class="error-message">
+    {{ errorMessage }}
+
+    <button (click)="loadDashboard()">
+      Try again
+    </button>
+  </div>
+
+  <!-- Dashboard Content -->
+  <ng-container *ngIf="!loading && !errorMessage && dashboard">
+
+    <!-- Welcome -->
+    <section class="welcome-section">
+      <h2>
+        Welcome back, {{ dashboard.student.firstName }}!
+      </h2>
+
+      <p>
+        {{ dashboard.student.institutionName }}
+        <span *ngIf="dashboard.student.programName">
+          · {{ dashboard.student.programName }}
+        </span>
+      </p>
+    </section>
+
+    <!-- Financial Summary -->
+    <section class="summary-grid">
+
+      <!-- Total Balance -->
+      <article class="summary-card primary">
+        <span class="card-label">Total Balance</span>
+
+        <div *ngIf="dashboard.balancesByCurrency.length > 0">
+          <h2 *ngFor="let total of dashboard.balancesByCurrency">
+            {{ total.amount | currency:total.currency }}
+          </h2>
+        </div>
+
+        <h2 *ngIf="dashboard.balancesByCurrency.length === 0">
+          —
+        </h2>
+
+        <span class="card-note">Across your accounts</span>
+      </article>
+
+      <!-- Monthly Expenses -->
+      <article class="summary-card">
+        <span class="card-label">Monthly Expenses</span>
+
+        <div *ngIf="dashboard.monthlyExpenseTotals.length > 0">
+          <h2 *ngFor="let total of dashboard.monthlyExpenseTotals">
+            {{ total.amount | currency:total.currency }}
+          </h2>
+        </div>
+
+        <h2 *ngIf="dashboard.monthlyExpenseTotals.length === 0">
+          —
+        </h2>
+
+        <span class="card-note">Your recurring expenses</span>
+      </article>
+
+      <!-- Expected Income -->
+      <article class="summary-card">
+        <span class="card-label">Expected Monthly Income</span>
+
+        <div *ngIf="dashboard.recurringIncomeTotals.length > 0">
+          <h2 *ngFor="let total of dashboard.recurringIncomeTotals">
+            {{ total.amount | currency:total.currency }}
+          </h2>
+        </div>
+
+        <h2 *ngIf="dashboard.recurringIncomeTotals.length === 0">
+          —
+        </h2>
+
+        <span class="card-note">Based on recurring funding sources</span>
+      </article>
+
+      <!-- Upcoming Payments -->
+      <article class="summary-card">
+        <span class="card-label">Upcoming Payments</span>
+
+        <div *ngIf="upcomingPaymentTotals.length > 0">
+          <h2 *ngFor="let total of upcomingPaymentTotals">
+            {{ total.amount | currency:total.currency }}
+          </h2>
+        </div>
+
+        <h2 *ngIf="upcomingPaymentTotals.length === 0">
+          {{ 0 | currency:'CAD' }}
+        </h2>
+
+        <span class="card-note">Unpaid payments to plan for</span>
+      </article>
+
+    </section>
+
+    <!-- Accounts and Funding Sources -->
+    <section class="content-grid">
+
+      <!-- Accounts -->
+      <article class="panel">
+
+        <div class="panel-heading">
+          <div>
+            <h3>Your Accounts</h3>
+            <p>Where your money is held</p>
+          </div>
+
+          <a routerLink="/accounts">
+            View all →
+          </a>
+        </div>
+
+        <div
+          *ngIf="dashboard.accounts.length === 0"
+          class="empty-state"
+        >
+          No accounts added yet.
+        </div>
+
+        <div
+          class="data-row"
+          *ngFor="let account of dashboard.accounts"
+        >
+          <div class="row-icon">▣</div>
+
+          <div class="row-details">
+            <strong>{{ account.accountName }}</strong>
+
+            <span>
+              {{ account.institutionName }}
+              · {{ account.accountType }}
+            </span>
+          </div>
+
+          <strong class="amount">
+            {{ account.balance | currency:account.currency }}
+          </strong>
+        </div>
+
+      </article>
+
+      <!-- Funding Sources -->
+      <article class="panel">
+
+        <div class="panel-heading">
+          <div>
+            <h3>Funding Sources</h3>
+            <p>Your sources of financial support</p>
+          </div>
+        </div>
+
+        <div
+          *ngIf="dashboard.fundingSources.length === 0"
+          class="empty-state"
+        >
+          No funding sources added yet.
+        </div>
+
+        <div
+          class="data-row"
+          *ngFor="let source of dashboard.fundingSources"
+        >
+          <div class="row-icon funding-icon">↗</div>
+
+          <div class="row-details">
+            <strong>{{ source.name }}</strong>
+
+            <span>
+              {{ source.frequency || source.sourceType }}
+
+              <span *ngIf="source.recurring">
+                · Recurring
+              </span>
+
+              <span *ngIf="!source.recurring">
+                · One-time
+              </span>
+            </span>
+          </div>
+
+          <strong class="amount" *ngIf="source.amount !== null">
+            {{ source.amount | currency:source.currency }}
+          </strong>
+        </div>
+
+      </article>
+
+    </section>
+
+    <!-- Expenses and Upcoming Payments -->
+    <section class="content-grid">
+
+      <!-- Recurring Expenses -->
+      <article class="panel">
+
+        <div class="panel-heading">
+          <div>
+            <h3>Recurring Expenses</h3>
+            <p>Your regular financial commitments</p>
+          </div>
+        </div>
+
+        <div
+          *ngIf="dashboard.recurringExpenses.length === 0"
+          class="empty-state"
+        >
+          No recurring expenses added yet.
+        </div>
+
+        <div
+          class="data-row"
+          *ngFor="let expense of dashboard.recurringExpenses"
+        >
+          <div class="row-icon expense-icon">−</div>
+
+          <div class="row-details">
+            <strong>{{ expense.name }}</strong>
+
+            <span>
+              {{ expense.category }}
+              · {{ expense.frequency }}
+            </span>
+          </div>
+
+          <strong class="amount">
+            {{ expense.amount | currency:expense.currency }}
+          </strong>
+        </div>
+
+      </article>
+
+      <!-- Upcoming Payments -->
+      <article class="panel">
+
+        <div class="panel-heading">
+          <div>
+            <h3>Upcoming Payments</h3>
+            <p>Payments you need to prepare for</p>
+          </div>
+        </div>
+
+        <div
+          *ngIf="dashboard.upcomingPayments.length === 0"
+          class="empty-state"
+        >
+          No unpaid payments recorded.
+        </div>
+
+        <div
+          class="data-row"
+          *ngFor="let payment of dashboard.upcomingPayments"
+        >
+          <div class="row-icon payment-icon">!</div>
+
+          <div class="row-details">
+            <strong>{{ payment.name }}</strong>
+
+            <span>
+              <ng-container *ngIf="payment.dueDate">
+                Due {{ payment.dueDate | date:'mediumDate' }}
+              </ng-container>
+
+              · {{ payment.paid ? 'Paid' : 'Unpaid' }}
+            </span>
+          </div>
+
+          <strong class="amount">
+            {{ payment.amount | currency:payment.currency }}
+          </strong>
+        </div>
+
+      </article>
+
+    </section>
+
+    <!-- Financial Goal -->
+    <section
+      class="what-if-panel"
+      *ngIf="dashboard.student.financialGoal"
+    >
+      <div>
+        <span class="eyebrow">YOUR FINANCIAL GOAL</span>
+
+        <h2>
+          Stay focused on what matters.
+        </h2>
+
+        <p>
+          {{ dashboard.student.financialGoal }}
+        </p>
+      </div>
+    </section>
+
+    <!-- What-If Scenario -->
+    <section class="what-if-panel">
+
+      <div>
+        <span class="eyebrow">PLAN BEFORE YOU SPEND</span>
+
+        <h2>
+          What if your financial situation changes?
+        </h2>
+
+        <p>
+          Explore different financial decisions, adjust your budget,
+          and understand how they could affect your future balance.
+        </p>
+      </div>
+
+      <a routerLink="/scenarios" class="what-if-button">
+        Try What-If Simulator →
+      </a>
+
+    </section>
+
+  </ng-container>
+
+</div>

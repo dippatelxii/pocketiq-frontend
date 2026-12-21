@@ -1,55 +1,99 @@
-import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
 
-import { AuthService } from '../../core/services/auth.service';
-import { Icon } from '../../shared/icon';
-import { Logo } from '../../shared/logo';
-import { OnboardingStore } from '../onboarding/services/onboarding.store';
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef,
+  inject
+} from '@angular/core';
 
-/** Placeholder: gives completed students somewhere to land until the dashboard is built. */
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+
+import { DashboardService } from '../../core/services/dashboard.service';
+
+import {
+  DashboardData,
+  CurrencyTotal
+} from '../../core/models/dashboard.model';
+
 @Component({
   selector: 'app-dashboard',
-  imports: [Icon, Logo],
-  template: `
-    <header>
-      <app-logo />
-      <button type="button" class="btn btn--quiet btn--small" (click)="signOut()">
-        <app-icon name="log-out" [size]="17" /> Sign out
-      </button>
-    </header>
-    <main class="card">
-      <h1>Welcome, {{ user()?.firstName }}</h1>
-      <p class="muted">Your setup is complete. Your financial dashboard is coming soon.</p>
-    </main>
-  `,
-  styles: `
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 68px;
-      padding: 0.6rem clamp(1rem, 3vw, 2.25rem);
-      border-bottom: 1px solid var(--line);
-      background: var(--surface);
-    }
-    main {
-      display: grid;
-      gap: 0.6rem;
-      width: min(720px, calc(100% - 2rem));
-      margin: clamp(1.5rem, 6vw, 4rem) auto;
-    }
-  `,
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.scss'
 })
-export class Dashboard {
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly store = inject(OnboardingStore);
+export class Dashboard implements OnInit {
 
-  protected readonly user = this.auth.user;
+  private dashboardService = inject(DashboardService);
+  private cdr = inject(ChangeDetectorRef);
 
-  protected async signOut(): Promise<void> {
-    await this.router.navigateByUrl('/login');
-    this.auth.logout();
-    this.store.clear();
+  dashboard: DashboardData | null = null;
+
+  loading = true;
+  errorMessage = '';
+
+  ngOnInit(): void {
+    this.loadDashboard();
+  }
+
+  loadDashboard(): void {
+
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.cdr.markForCheck();
+
+    this.dashboardService.getDashboard().subscribe({
+
+      next: (data) => {
+
+        console.log('Dashboard API response:', data);
+
+        this.dashboard = data;
+        this.loading = false;
+
+        // Notify Angular that the view needs updating
+        this.cdr.markForCheck();
+
+      },
+
+      error: (error) => {
+
+        console.error('Dashboard loading failed:', error);
+
+        this.errorMessage =
+          'Unable to load your dashboard. Please try again.';
+
+        this.loading = false;
+
+        this.cdr.markForCheck();
+
+      }
+
+    });
+  }
+
+  get upcomingPaymentTotals(): CurrencyTotal[] {
+
+    if (!this.dashboard) {
+      return [];
+    }
+
+    const totals = new Map<string, number>();
+
+    for (const payment of this.dashboard.upcomingPayments) {
+
+      totals.set(
+        payment.currency,
+        (totals.get(payment.currency) ?? 0) + payment.amount
+      );
+
+    }
+
+    return Array.from(totals, ([currency, amount]) => ({
+      currency,
+      amount
+    }));
   }
 }
