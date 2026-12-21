@@ -1,7 +1,8 @@
-
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+
+import { environment } from '../../../environments/environment';
 
 export interface HealthResponse {
   application: string;
@@ -10,13 +11,12 @@ export interface HealthResponse {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class HealthService {
-
   private http = inject(HttpClient);
 
-  private readonly apiUrl = 'http://localhost:8080/api/health';
+  private readonly apiUrl = `${environment.apiUrl}/health`;
 
   checkHealth(): Observable<HealthResponse> {
     return this.http.get<HealthResponse>(this.apiUrl);

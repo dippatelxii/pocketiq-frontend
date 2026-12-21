@@ -1,0 +1,105 @@
+<app-step-header
+  heading="Where is your money currently stored?"
+  description="Add your bank accounts so PocketIQ can understand how much money you currently have available."
+  why="your balance today is the starting point for everything else."
+/>
+
+@if (records.items().length) {
+  <h2 class="visually-hidden">Your bank accounts</h2>
+  <div class="record-list">
+    <ul class="record-list">
+      @for (account of records.items(); track account.id) {
+        @let summary = summarize(account);
+        <li>
+          <app-record-card
+            [icon]="summary.icon"
+            [title]="summary.title"
+            [detail]="summary.detail"
+            [amount]="summary.amount"
+            [disabled]="!!editor() || saving()"
+            (edit)="edit(account)"
+            (remove)="remove(account)"
+          />
+        </li>
+      }
+    </ul>
+    <p class="total">
+      Combined balance <strong class="money">{{ total() }}</strong>
+    </p>
+  </div>
+}
+
+@if (listError()) {
+  <p class="notice notice--error" role="alert">
+    <app-icon name="circle-alert" /> {{ listError() }}
+  </p>
+}
+
+@if (editor()) {
+  <form class="card editor" [formGroup]="form" (ngSubmit)="save().subscribe()">
+    <h2>{{ editing() ? 'Edit account' : 'Add an account' }}</h2>
+    <div class="form-grid">
+      <app-field label="Account name" [control]="form.controls.accountName">
+        <input
+          appControl
+          type="text"
+          autocomplete="off"
+          placeholder="e.g. Main Chequing Account"
+          formControlName="accountName"
+        />
+      </app-field>
+
+      <app-field label="Bank or financial institution" [control]="form.controls.institutionName">
+        <input
+          appControl
+          type="text"
+          autocomplete="off"
+          placeholder="e.g. TD"
+          formControlName="institutionName"
+        />
+      </app-field>
+
+      <app-choice-group
+        class="wide"
+        label="Account type"
+        [control]="form.controls.accountType"
+        [choices]="accountTypes"
+      />
+
+      <app-money-field
+        class="wide"
+        label="Current balance"
+        [control]="form.controls.currentBalance"
+        [currency]="form.controls.currency"
+        hint="Roughly what's in the account today."
+      />
+    </div>
+
+    <app-editor-actions
+      [label]="editing() ? 'Save changes' : 'Add account'"
+      [saving]="saving()"
+      [error]="error()"
+      (cancelled)="closeEditor()"
+    />
+  </form>
+} @else {
+  <div>
+    <button type="button" class="btn btn--secondary" (click)="add()">
+      <app-icon name="plus" [size]="18" />
+      {{ records.items().length ? 'Add another account' : 'Add an account' }}
+    </button>
+  </div>
+}
+
+<p class="notice">
+  <app-icon name="shield-check" />
+  PocketIQ does not need your online banking password, PIN, or card details.
+</p>
+
+<app-step-navigation
+  [step]="step"
+  [skippable]="canSkip()"
+  [editing]="!!editor()"
+  [saving]="saving()"
+  (forward)="next()"
+/>

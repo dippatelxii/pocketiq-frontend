@@ -1,0 +1,38 @@
+<app-auth-layout
+  heading="Create your account"
+  description="It takes a minute. Then we'll help you set up your finances."
+>
+  @if (error()) {
+    <p class="notice notice--error" role="alert"><app-icon name="circle-alert" /> {{ error() }}</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="names">
+      <app-field label="First name" [control]="form.controls.firstName">
+        <input appControl type="text" autocomplete="given-name" formControlName="firstName" />
+      </app-field>
+      <app-field label="Last name" [control]="form.controls.lastName">
+        <input appControl type="text" autocomplete="family-name" formControlName="lastName" />
+      </app-field>
+    </div>
+    <app-field label="Email" [control]="form.controls.email">
+      <input appControl type="email" autocomplete="username" formControlName="email" />
+    </app-field>
+    <app-field label="Password" [control]="form.controls.password" hint="At least 8 characters.">
+      <input appControl type="password" autocomplete="new-password" formControlName="password" />
+    </app-field>
+    <app-field label="Confirm password" [control]="form.controls.confirmPassword">
+      <input
+        appControl
+        type="password"
+        autocomplete="new-password"
+        formControlName="confirmPassword"
+      />
+    </app-field>
+    <button type="submit" class="btn btn--primary btn--block" [disabled]="submitting()">
+      {{ submitting() ? 'Creating your account...' : 'Create account' }}
+    </button>
+  </form>
+
+  <p class="switch">Already have an account? <a routerLink="/login">Sign in</a></p>
+</app-auth-layout>
