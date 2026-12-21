@@ -1,3 +1,46 @@
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [];
+import { authGuard } from './core/guards/auth.guard';
+import {
+  onboardingCompletedGuard,
+  onboardingIncompleteGuard,
+} from './features/onboarding/guards/onboarding.guards';
+
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  {
+    path: 'login',
+    title: 'Sign in | PocketIQ',
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'register',
+    title: 'Create your account | PocketIQ',
+    loadComponent: () => import('./features/auth/register/register').then((m) => m.Register),
+  },
+  {
+    path: 'onboarding',
+    canActivate: [authGuard, onboardingIncompleteGuard],
+    loadChildren: () =>
+      import('./features/onboarding/onboarding.routes').then((m) => m.onboardingRoutes),
+  },
+  {
+    path: 'dashboard',
+    title: 'Dashboard | PocketIQ',
+    canActivate: [authGuard, onboardingCompletedGuard],
+    loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
+    path: 'connection-error',
+    title: 'Connection problem | PocketIQ',
+    loadComponent: () =>
+      import('./features/connection-error/connection-error').then((m) => m.ConnectionError),
+  },
+  {
+    path: 'health',
+    title: 'Backend status | PocketIQ',
+    loadComponent: () => import('./features/health/health-status').then((m) => m.HealthStatus),
+  },
+  // Not '', because the router does not follow one redirect with another
+  { path: '**', redirectTo: 'dashboard' },
+];
