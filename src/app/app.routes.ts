@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { News } from './features/news/news';
 import { Insights } from './features/insights/insights';
 import { authGuard } from './core/guards/auth.guard';
 import {
@@ -10,6 +11,8 @@ import {
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'insights', component: Insights },
+  { path: 'insights', component: Insights },
+  { path: 'news', component: News },
 
   {
     path: 'login',

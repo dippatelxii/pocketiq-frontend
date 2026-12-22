@@ -1,0 +1,360 @@
+<div class="news-page">
+  <div class="news-container">
+
+    <!-- Header matching Dashboard & Insights -->
+    <header class="news-header">
+      <div>
+        <p class="eyebrow">MARKET INTELLIGENCE</p>
+        <nav class="header-tabs" aria-label="Primary sections">
+          <a
+            routerLink="/dashboard"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="tab-link"
+          >
+            Dashboard
+          </a>
+          <a
+            routerLink="/insights"
+            routerLinkActive="active"
+            class="tab-link"
+          >
+            Insights
+          </a>
+          <h1 class="active-tab-heading">
+            <a
+              routerLink="/news"
+              routerLinkActive="active"
+              class="tab-link"
+            >
+              News
+            </a>
+          </h1>
+        </nav>
+        <p class="subtitle">
+          Live financial headlines for Canada &amp; the United States.
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <span *ngIf="!sampleData && fetchedAt && !loading" class="meta-pill">
+          {{ cached ? 'Cached' : 'Live' }} · {{ formatRelativeTime(fetchedAt) }}
+        </span>
+
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="loading || loadingMore"
+          (click)="refreshNews()"
+        >
+          {{ loading ? 'Loading...' : '↻ Refresh' }}
+        </button>
+
+        <button
+          type="button"
+          class="bookmark-icon-button"
+          [class.active]="savedOnly"
+          [attr.aria-pressed]="savedOnly"
+          [attr.aria-label]="'Saved bookmarks (' + savedArticles.length + ')'"
+          [title]="savedOnly ? 'Back to live feed' : 'View saved bookmarks (' + savedArticles.length + ')'"
+          (click)="toggleSavedOnly()"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            [attr.fill]="savedOnly ? 'currentColor' : 'none'"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="bookmark-count" *ngIf="savedArticles.length > 0">
+            {{ savedArticles.length }}
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Clean 3-Card Summary Row -->
+    <section class="summary-grid">
+    </section>
+
+    <!-- Interactive Filter Toolbar -->
+    
+    <!-- Error State -->
+    <div *ngIf="!loading && errorMessage" class="state-card error-state">
+      <span>{{ errorMessage }}</span>
+      <button type="button" class="primary-button" (click)="retry()">
+        Try again
+      </button>
+    </div>
+
+    <!-- Loading Skeletons -->
+    <section *ngIf="loading" class="news-grid" aria-label="Loading news">
+      <article class="news-card skeleton-card" *ngFor="let n of [1, 2, 3]">
+        <div class="skeleton-body">
+          <div class="skeleton-line short"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line medium"></div>
+          <div class="skeleton-line"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && !errorMessage && filteredArticles.length === 0" class="state-card">
+      <h3>
+        {{ savedOnly ? 'No bookmarked articles yet' : 'No matching stories found' }}
+      </h3>
+      <p>
+        {{
+          savedOnly
+            ? 'Click the bookmark icon on any story card to save it here.'
+            : 'Try clearing your active filters or running a search.'
+        }}
+      </p>
+      <button
+        *ngIf="hasActiveFilters"
+        type="button"
+        class="primary-button"
+        (click)="clearFilters()"
+      >
+        Reset filters
+      </button>
+    </div>
+
+    <!-- Articles Grid / List -->
+    <section
+      *ngIf="!loading && !errorMessage && filteredArticles.length > 0"
+      [class.news-grid]="viewMode === 'grid'"
+      [class.news-list]="viewMode === 'list'"
+    >
+      <article
+        class="news-card"
+        *ngFor="let article of filteredArticles; trackBy: trackByUuid"
+        (click)="openArticle(article)"
+      >
+        <div
+          class="card-media"
+          *ngIf="article.imageUrl && !brokenImages.has(article.uuid)"
+        >
+          <img
+            [src]="article.imageUrl"
+            [alt]="article.title"
+            loading="lazy"
+            (error)="onImageError(article.uuid)"
+          />
+        </div>
+
+        <div class="card-body">
+          <div class="card-meta">
+            <div class="meta-badges">
+              <span class="country-badge" *ngFor="let code of article.countries">
+                {{ code }}
+              </span>
+              <span class="source-label" *ngIf="article.source">{{ article.source }}</span>
+            </div>
+            <span class="time-label" *ngIf="article.publishedAt">
+              {{ formatRelativeTime(article.publishedAt) }}
+            </span>
+          </div>
+
+          <h2 class="article-title">{{ article.title }}</h2>
+
+          <p class="article-excerpt">
+            {{ article.description || article.snippet || 'Open details to view the full summary and tagged tickers.' }}
+          </p>
+
+          <div class="entity-chips" *ngIf="article.entities.length > 0">
+            <button
+              *ngFor="let entity of visibleEntities(article.entities)"
+              type="button"
+              class="entity-chip"
+              [class.selected]="entity.symbol && selectedTicker === entity.symbol.toUpperCase()"
+              [title]="entity.name + (entity.country ? ' (' + entity.country + ')' : '')"
+              (click)="toggleTickerFilter(entity.symbol || entity.name, $event)"
+            >
+              {{ entity.symbol || entity.name }}
+            </button>
+          </div>
+
+          <div class="card-actions" (click)="$event.stopPropagation()">
+            <button
+              type="button"
+              class="text-action"
+              (click)="openArticle(article)"
+            >
+              Details
+            </button>
+
+            <button
+              type="button"
+              class="card-bookmark-btn"
+              [class.saved]="isSaved(article.uuid)"
+              [attr.aria-label]="isSaved(article.uuid) ? 'Remove bookmark' : 'Save bookmark'"
+              (click)="toggleBookmark(article, $event)"
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                [attr.fill]="isSaved(article.uuid) ? 'currentColor' : 'none'"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>{{ isSaved(article.uuid) ? 'Saved' : 'Save' }}</span>
+            </button>
+
+            <a
+              *ngIf="article.url"
+              class="read-link"
+              [href]="article.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Read ↗
+            </a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Pagination -->
+    <div *ngIf="!loading && !savedOnly && hasMore && !errorMessage" class="load-more-wrap">
+      <button
+        type="button"
+        class="secondary-button load-more-btn"
+        [disabled]="loadingMore"
+        (click)="loadMore()"
+      >
+        {{ loadingMore ? 'Loading more stories...' : 'Load more stories' }}
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Article Detail Modal -->
+<div
+  *ngIf="selectedArticle as article"
+  class="modal-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="news-modal-title"
+  (click)="closeArticle()"
+>
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="meta-badges">
+        <span class="country-badge" *ngFor="let code of article.countries">{{ code }}</span>
+        <span class="source-label" *ngIf="article.source">{{ article.source }}</span>
+        <span class="time-label" *ngIf="article.publishedAt">
+          {{ article.publishedAt | date:'medium' }}
+        </span>
+      </div>
+      <button
+        type="button"
+        class="modal-close"
+        aria-label="Close"
+        (click)="closeArticle()"
+      >
+        ×
+      </button>
+    </div>
+
+    <div
+      class="modal-media"
+      *ngIf="article.imageUrl && !brokenImages.has(article.uuid)"
+    >
+      <img
+        [src]="article.imageUrl"
+        [alt]="article.title"
+        (error)="onImageError(article.uuid)"
+      />
+    </div>
+
+    <div class="modal-content">
+      <h2 id="news-modal-title">{{ article.title }}</h2>
+
+      <p class="modal-body-text" *ngIf="article.description">
+        {{ article.description }}
+      </p>
+      <p class="modal-snippet" *ngIf="article.snippet && article.snippet !== article.description">
+        {{ article.snippet }}
+      </p>
+
+      <div class="entities-section" *ngIf="article.entities.length > 0">
+        <h3>Tagged Companies &amp; Tickers</h3>
+        <div class="entity-detail-card" *ngFor="let entity of article.entities">
+          <div class="entity-detail-top">
+            <div>
+              <strong>{{ entity.name || entity.symbol }}</strong>
+              <span class="entity-sub">
+                <ng-container *ngIf="entity.symbol">{{ entity.symbol }}</ng-container>
+                <ng-container *ngIf="entity.exchange"> · {{ entity.exchange }}</ng-container>
+                <ng-container *ngIf="entity.country"> · {{ entity.country }}</ng-container>
+                <ng-container *ngIf="entity.industry"> · {{ entity.industry }}</ng-container>
+              </span>
+            </div>
+          </div>
+
+          <ul class="highlight-list" *ngIf="entity.highlights.length > 0">
+            <li *ngFor="let h of entity.highlights">
+              "{{ stripHtml(h.text) }}"
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="secondary-button modal-bookmark-btn"
+        [class.saved]="isSaved(article.uuid)"
+        (click)="toggleBookmark(article)"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          [attr.fill]="isSaved(article.uuid) ? 'currentColor' : 'none'"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>{{ isSaved(article.uuid) ? 'Saved' : 'Save story' }}</span>
+      </button>
+      <button
+        *ngIf="article.url"
+        type="button"
+        class="secondary-button"
+        (click)="copyArticleLink(article.url)"
+      >
+        {{ copiedUrl ? '✓ Link copied' : 'Copy link' }}
+      </button>
+      <a
+        *ngIf="article.url"
+        class="primary-button"
+        [href]="article.url"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Open original article ↗
+      </a>
+    </div>
+  </div>
+</div>
