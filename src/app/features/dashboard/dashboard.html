@@ -4,7 +4,20 @@
   <header class="dashboard-header">
     <div>
       <p class="eyebrow">YOUR FINANCIAL OVERVIEW</p>
-      <h1>Dashboard</h1>
+      <nav class="header-tabs" aria-label="Primary sections">
+        <h1 class="active-tab-heading">
+          <a
+            routerLink="/dashboard"
+            routerLinkActive="active"
+            class="tab-link"
+          >
+            Dashboard
+          </a>
+        </h1>
+        <a routerLink="/insights" routerLinkActive="active" class="tab-link">
+          Insights
+        </a>
+      </nav>
       <p class="subtitle">
         Here's where your money stands today.
       </p>
@@ -22,17 +35,6 @@
         style="height: auto; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: #ffffff; color: #1e3c2e; border: none; box-shadow: inset 0 0 0 1px #cdd6ce; font-family: inherit; font-size: inherit; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, box-shadow 0.15s ease;"
       >
         Upload Statement
-
-        <a
-        #headerInsightsBtn
-        routerLink="/insights"
-        class="scenario-button"
-        (mouseenter)="headerInsightsBtn.style.background = '#eef3ee'; headerInsightsBtn.style.boxShadow = 'inset 0 0 0 1px #1e3c2e'"
-        (mouseleave)="headerInsightsBtn.style.background = '#ffffff'; headerInsightsBtn.style.boxShadow = 'inset 0 0 0 1px #cdd6ce'"
-        style="height: auto; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: #ffffff; color: #1e3c2e; border: none; box-shadow: inset 0 0 0 1px #cdd6ce; font-family: inherit; font-size: inherit; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, box-shadow 0.15s ease;"
-      >
-        Insights
-      </a>
 
       </button>
 
@@ -297,14 +299,13 @@
         style="margin: 0; padding: 0.75rem 0.9rem; border-radius: 10px; background: #eef3ee; border: 1px solid #d4dcd4; color: #1e3c2e; font-size: 0.86rem; font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;"
       >
         <span>{{ statementUploadMessage }}</span>
-        <a
-          [routerLink]="['/insights']"
-          [queryParams]="lastUploadedStatementId ? { statementId: lastUploadedStatementId } : null"
-          (click)="uploadDialog.close()"
-          style="background: #1e3c2e; color: #ffffff; text-decoration: none; border-radius: 8px; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 600; white-space: nowrap;"
+        <button
+          type="button"
+          (click)="goToInsights(uploadDialog)"
+          style="background: #1e3c2e; color: #ffffff; border: none; border-radius: 8px; padding: 0.42rem 0.85rem; font-family: inherit; font-size: 0.82rem; font-weight: 600; white-space: nowrap; cursor: pointer;"
         >
           View Insights →
-        </a>
+        </button>
       </div>
 
       <div style="display: flex; justify-content: flex-end; gap: 0.75rem; padding-top: 0.25rem;">

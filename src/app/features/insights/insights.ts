@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 
 interface StatementOption {
   statementId: number;
@@ -161,7 +161,7 @@ interface ChartDot {
 @Component({
   selector: 'app-insights',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './insights.html',
   styleUrl: './insights.scss'
 })
@@ -211,21 +211,34 @@ export class Insights implements OnInit {
       params = params.set('statementId', String(statementId));
     }
 
-    this.http.get<StatementInsightsResponse>(this.insightsUrl, { params }).subscribe({
-      next: (res) => {
-        this.data = res;
-        this.selectedStatementId = res.statement?.statementId ?? null;
-        this.computeChartGeometry(res);
-        this.loading = false;
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.errorMessage = err?.status === 401
-          ? 'Please sign in again to view your insights.'
-          : (err?.error?.message || 'Unable to load statement insights right now.');
-        this.loading = false;
-        this.cdr.markForCheck();
-      }
+    this.http
+      .get<StatementInsightsResponse>(this.insightsUrl, {
+        params,
+        withCredentials: true,
+      })
+      .subscribe({
+        next: (res) => {
+          this.data = res;
+          this.selectedStatementId = res.statement?.statementId ?? null;
+          this.computeChartGeometry(res);
+          this.loading = false;
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          console.error('Statement insights request failed:', err);
+          if (err?.status === 401) {
+            this.errorMessage = 'Please sign in again to view your insights.';
+          } else if (err?.status === 0) {
+            this.errorMessage =
+              'Cannot reach http://localhost:8080/api/statements/insights (backend stopped or CORS blocked).';
+          } else {
+            this.errorMessage =
+              err?.error?.message ||
+              `Failed to load statement insights (HTTP ${err?.status ?? 'unknown'}).`;
+          }
+          this.loading = false;
+          this.cdr.markForCheck();
+        },
     });
   }
 

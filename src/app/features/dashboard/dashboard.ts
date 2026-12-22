@@ -9,7 +9,7 @@ import {
 import { HttpClient } from '@angular/common/http';
 
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { DashboardService } from '../../core/services/dashboard.service';
 
@@ -31,7 +31,7 @@ interface StatementUploadResponse {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss'
 })
@@ -39,12 +39,13 @@ export class Dashboard implements OnInit {
 
   private dashboardService = inject(DashboardService);
   private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
 
   dashboard: DashboardData | null = null;
 
   loading = true;
   errorMessage = '';
-
+  
   private statementHttp = inject(HttpClient);
   // Match the base URL / proxy path used in dashboard.service.ts
   private readonly statementUploadUrl = 'http://localhost:8080/api/statements/upload';
@@ -54,6 +55,29 @@ export class Dashboard implements OnInit {
   statementUploadMessage = '';
   statementUploadError = '';
   lastUploadedStatementId: number | null = null;
+
+  goToInsights(dialog: HTMLDialogElement): void {
+    const queryParams = this.lastUploadedStatementId
+      ? { statementId: this.lastUploadedStatementId }
+      : undefined;
+
+    this.router.navigate(['/insights'], { queryParams })
+      .then((navigated) => {
+        if (navigated) {
+          dialog.close();
+        } else {
+          this.statementUploadError =
+            'Navigation to /insights was blocked or redirected. Check app.routes.ts.';
+          this.cdr.markForCheck();
+        }
+      })
+      .catch((err) => {
+        console.error('Insights navigation failed:', err);
+        this.statementUploadError =
+          'Route /insights is not registered in app.routes.ts.';
+        this.cdr.markForCheck();
+      });
+  }
 
   ngOnInit(): void {
     this.loadDashboard();

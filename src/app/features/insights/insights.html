@@ -3,9 +3,22 @@
   <header class="insights-header">
     <div>
       <p class="eyebrow">STATEMENT ANALYTICS</p>
-      <h1>Financial Insights</h1>
+      <nav class="header-tabs" aria-label="Primary sections">
+        <a
+          routerLink="/dashboard"
+          routerLinkActive="active"
+          class="tab-link"
+        >
+          Dashboard
+        </a>
+        <h1 class="active-tab-heading">
+          <a routerLink="/insights" routerLinkActive="active" class="tab-link">
+            Insights
+          </a>
+        </h1>
+      </nav>
       <p class="subtitle">
-        Verified metrics calculated strictly from your uploaded bank statement data.
+        Metrics from your bank statement.
       </p>
     </div>
 
@@ -78,8 +91,8 @@
     <section class="summary-grid">
 
       <!-- Insight 1 -->
-      <article class="summary-card primary">
-        <span class="card-label">1 · Net Cash Flow</span>
+      <article class="summary-card">
+        <span class="card-label">Net Cash Flow</span>
         <h2>{{ data.cashFlow.netCashFlow | currency:'CAD' }}</h2>
         <span class="card-note">
           Savings rate:
@@ -89,7 +102,7 @@
 
       <!-- Insight 2 -->
       <article class="summary-card">
-        <span class="card-label">2 · Reconciliation</span>
+        <span class="card-label">Reconciliation</span>
         <h2>
           {{
             data.reconciliation.reconciled === true
@@ -108,7 +121,7 @@
 
       <!-- Insight 3 -->
       <article class="summary-card">
-        <span class="card-label">3 · Closing Balance</span>
+        <span class="card-label">Closing Balance</span>
         <h2>{{ data.balanceTrajectory.closingBalance !== null ? (data.balanceTrajectory.closingBalance | currency:'CAD') : '—' }}</h2>
         <span class="card-note" *ngIf="data.balanceTrajectory.lowBalance !== null && data.balanceTrajectory.highBalance !== null">
           Range {{ data.balanceTrajectory.lowBalance | currency:'CAD' }} – {{ data.balanceTrajectory.highBalance | currency:'CAD' }}
@@ -117,7 +130,7 @@
 
       <!-- Insight 8 -->
       <article class="summary-card">
-        <span class="card-label">8 · Daily Burn Rate</span>
+        <span class="card-label">Daily Burn Rate</span>
         <h2>{{ data.burnRate.avgDailySpend | currency:'CAD' }}/day</h2>
         <span class="card-note">
           Runway:
@@ -135,7 +148,7 @@
       <article class="panel">
         <div class="panel-heading">
           <div>
-            <h3>3 · Balance Trajectory</h3>
+            <h3>Balance Trajectory</h3>
             <p>End-of-day running balance across {{ data.burnRate.periodDays }} days</p>
           </div>
           <span class="delta-badge" *ngIf="data.balanceTrajectory.netBalanceChange !== null"
@@ -181,7 +194,7 @@
       <article class="panel">
         <div class="panel-heading">
           <div>
-            <h3>10 · Activity Cadence &amp; Daily Net Flow</h3>
+            <h3>Activity Cadence &amp; Daily Net Flow</h3>
             <p>
               {{ data.activityCadence.spendDays }} spend days ·
               {{ data.activityCadence.noSpendDays }} no-spend days ·
@@ -228,7 +241,7 @@
       <article class="panel">
         <div class="panel-heading">
           <div>
-            <h3>5 · Spending by Payment Type</h3>
+            <h3>Spending by Payment Type</h3>
             <p>Total withdrawals: {{ data.cashFlow.totalWithdrawals | currency:'CAD' }}</p>
           </div>
         </div>
@@ -254,7 +267,7 @@
       <article class="panel">
         <div class="panel-heading">
           <div>
-            <h3>4 · Income Breakdown</h3>
+            <h3>Income Breakdown</h3>
             <p>Total deposits: {{ data.cashFlow.totalDeposits | currency:'CAD' }}</p>
           </div>
         </div>
@@ -302,7 +315,7 @@
       <article class="panel">
         <div class="panel-heading">
           <div>
-            <h3>6 &amp; 7 · Largest Transactions &amp; Concentration</h3>
+            <h3>Largest Transactions &amp; Concentration</h3>
             <p>Where the biggest single movements occurred</p>
           </div>
         </div>
@@ -353,7 +366,7 @@
       <article class="panel">
         <div class="panel-heading">
           <div>
-            <h3>9 · Recurring Merchants &amp; Recipients</h3>
+            <h3>Recurring Merchants &amp; Recipients</h3>
             <p>Counterparties with 2 or more withdrawals this period</p>
           </div>
         </div>

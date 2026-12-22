@@ -154,22 +154,40 @@
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 
   h2 {
     margin: 0;
     font-size: 1.55rem;
     font-weight: 700;
     color: #1d2b23;
+    transition: color 0.2s ease;
   }
 
-  &.primary {
+  .card-label,
+  .card-note {
+    transition: color 0.2s ease;
+  }
+
+  &:hover {
+    position: relative;
+    z-index: 1;
+    transform: scale(1.03);
     background: #1e3c2e;
     border-color: #1e3c2e;
     color: #ffffff;
+    box-shadow: 0 10px 24px rgba(30, 60, 46, 0.16);
 
-    .card-label, .card-note { color: rgba(255, 255, 255, 0.8); }
-    h2 { color: #ffffff; }
+    .card-label,
+    .card-note {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    h2 {
+      color: #ffffff;
+    }
   }
+
 }
 
 .card-label {
@@ -395,4 +413,37 @@
 
 @media (max-width: 560px) {
   .summary-grid { grid-template-columns: 1fr; }
+}
+
+.header-tabs {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin: 0.25rem 0 0.35rem;
+
+  h1.active-tab-heading {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .tab-link {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #9aa59e;
+    text-decoration: none;
+    padding-bottom: 0.2rem;
+    border-bottom: 3px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      color: #1e3c2e;
+    }
+
+    &.active {
+      color: #1d2b23;
+      border-bottom-color: #1e3c2e;
+    }
+  }
 }

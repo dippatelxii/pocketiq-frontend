@@ -264,4 +264,38 @@
   .summary-grid {
     grid-template-columns: 1fr;
   }
+  
+}
+
+.header-tabs {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+
+  h1.active-tab-heading {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .tab-link {
+    font-size: 32px;
+    font-weight: 700;
+    color: #9aa59e;
+    text-decoration: none;
+    padding-bottom: 4px;
+    border-bottom: 3px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      color: #244b3b;
+    }
+
+    &.active {
+      color: #233b32;
+      border-bottom-color: #244b3b;
+    }
+  }
 }

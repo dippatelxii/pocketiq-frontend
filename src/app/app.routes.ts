@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { Insights } from './features/insights/insights';
 import { authGuard } from './core/guards/auth.guard';
 import {
   onboardingCompletedGuard,
@@ -8,6 +9,8 @@ import {
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  { path: 'insights', component: Insights },
+
   {
     path: 'login',
     title: 'Sign in | PocketIQ',
@@ -29,6 +32,11 @@ export const routes: Routes = [
     title: 'Dashboard | PocketIQ',
     canActivate: [authGuard, onboardingCompletedGuard],
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
+    path: 'insights',
+    loadComponent: () =>
+    import('./features/insights/insights').then((m) => m.Insights),
   },
   {
     path: 'connection-error',
