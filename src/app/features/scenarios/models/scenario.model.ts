@@ -10,6 +10,7 @@ export interface ScenarioSimulationRequest {
   currency: string;
   protectedReserve: number;
   excludedAccountIds: number[];
+  categoryMonthlyTargets: Record<string, number>;
 }
 
 export interface ScenarioTimelinePoint {
@@ -45,6 +46,17 @@ export interface ScenarioPlan {
   timeline: ScenarioTimelinePoint[];
 }
 
+export interface ScenarioSpendingAssumption {
+  category: string;
+  plannedMonthly: number;
+  observedMonthlyAverage: number;
+  fixedMonthly: number;
+  suggestedVariableMonthly: number;
+  selectedVariableMonthly: number;
+  transactionCount: number;
+  source: string;
+}
+
 export interface ScenarioSimulationResponse {
   title: string;
   scenarioAmount: number;
@@ -54,6 +66,7 @@ export interface ScenarioSimulationResponse {
   startingAccessibleBalance: number;
   protectedReserve: number;
   dataWarnings: string[];
+  spendingAssumptions: ScenarioSpendingAssumption[];
   plans: ScenarioPlan[];
 }
 

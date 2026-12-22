@@ -162,3 +162,80 @@
   .transaction-action-cell { min-width: 145px; }
   .view-transactions-button { gap: 6px; padding-right: 8px; }
 }
+
+
+/* User-controlled combined spending assumptions */
+.spending-assumptions,
+.result-assumptions {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #e5ebe5;
+  border-radius: 14px;
+  background: #fbfcfa;
+}
+.assumptions-heading h3,
+.result-assumptions h2 {
+  margin: 4px 0 6px;
+}
+.assumptions-heading .muted,
+.result-assumptions .muted {
+  margin-top: 4px;
+  line-height: 1.55;
+}
+.assumptions-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.assumptions-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.assumptions-table th {
+  padding: 10px 9px;
+  background: #f0f4ef;
+  color: #6e7c72;
+  text-align: left;
+  font-size: 9px;
+  letter-spacing: .55px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.assumptions-table td {
+  padding: 10px 9px;
+  border-bottom: 1px solid #e9eee8;
+  color: #34463b;
+  vertical-align: middle;
+}
+.assumptions-table tr:last-child td { border-bottom: 0; }
+.assumption-input {
+  width: 118px;
+  max-width: 100%;
+  padding: 8px 9px;
+  border: 1px solid #cbd9cd;
+  border-radius: 8px;
+  background: #fff;
+  color: #263d30;
+  font: inherit;
+  font-size: 12px;
+}
+.assumption-input:focus {
+  outline: 2px solid #b8d2bc;
+  border-color: #789b7e;
+}
+.assumption-evidence {
+  display: block;
+  margin-top: 3px;
+  color: #89958d;
+  font-size: 10px;
+}
+.assumptions-footnote,
+.assumptions-empty {
+  margin: 12px 0 0;
+  color: #7c8980;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.result-assumptions { margin-bottom: 18px; }

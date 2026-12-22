@@ -52,6 +52,20 @@
       <section class="empty-report"><h2>No combined report yet</h2><p>Upload bank statements to see your consolidated financial overview here.</p></section>
     </ng-template>
 
+    <section class="comparison-section" *ngIf="analytics.length">
+      <div class="section-heading"><div><p class="eyebrow">SPENDING INTELLIGENCE</p><h2>Category averages</h2><p>Observed spending from your imported transactions, grouped by month and category.</p></div></div>
+      <p class="data-note">{{ analyticsWarning }}</p>
+      <div class="comparison-table-wrap"><table class="comparison-table"><thead><tr><th>Category</th><th>Average per observed month</th><th>Months observed</th><th>Transactions</th><th>Monthly breakdown</th></tr></thead><tbody>
+        <tr *ngFor="let item of analytics"><td><strong>{{ item.category }}</strong></td><td>{{ item.averagePerObservedMonth | currency:'CAD':'symbol-narrow':'1.2-2' }}</td><td>{{ item.observedMonthCount }}</td><td>{{ item.transactionCount }}</td><td><span *ngFor="let m of (item.monthlyTotals | keyvalue)">{{ m.key }}: {{ m.value | currency:'CAD':'symbol-narrow':'1.2-2' }} · </span></td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="comparison-section rule-builder">
+      <div class="section-heading"><div><p class="eyebrow">PERSONAL AUTOMATION</p><h2>Remember my categorisation</h2><p>Example: keyword “Interac e-Transfer sent Sam” → Rent. Rules apply only to your account.</p></div></div>
+      <div class="rule-controls"><input type="text" placeholder="Description contains… e.g. Sam" [(ngModel)]="ruleKeyword" /><select [(ngModel)]="ruleCategory"><option *ngFor="let c of categories" [value]="c">{{ c }}</option></select><label><input type="checkbox" [(ngModel)]="applyRuleExisting" /> Also update matching existing transactions</label><button type="button" (click)="saveRule()">Save rule</button></div>
+      <p class="data-note" *ngIf="ruleMessage">{{ ruleMessage }}</p>
+    </section>
+
     <section class="comparison-section" *ngIf="bankComparisons.length">
       <div class="section-heading"><div><p class="eyebrow">BANK-BY-BANK VIEW</p><h2>Bank comparison</h2><p>Compare deposits, withdrawals and net cash flow across the banks represented in your uploads.</p></div></div>
       <div class="comparison-table-wrap">
@@ -86,9 +100,11 @@
           <div class="statement-details" *ngIf="expanded.has(s.id)">
             <div class="metrics"><div><small>Opening balance</small><strong>{{ s.openingBalance | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div><div><small>Deposits</small><strong>{{ s.totalDeposits | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div><div><small>Withdrawals</small><strong>{{ s.totalWithdrawals | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div><div><small>Closing balance</small><strong>{{ s.closingBalance | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div></div>
             <p class="warning" *ngIf="s.skippedActivityRows > 0 || s.warnings">Parser note: {{ s.skippedActivityRows }} transaction row(s) skipped. <span *ngIf="s.warnings">{{ s.warnings }}</span></p>
-            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Withdrawals</th><th>Deposits</th><th>Balance</th></tr></thead><tbody>
-              <tr *ngFor="let tx of s.transactions"><td>{{ tx.date || '—' }}</td><td>{{ tx.description || '—' }}</td><td class="debit">{{ tx.withdrawals ? (tx.withdrawals | currency:'CAD':'symbol-narrow':'1.2-2') : '—' }}</td><td class="credit">{{ tx.deposits ? (tx.deposits | currency:'CAD':'symbol-narrow':'1.2-2') : '—' }}</td><td>{{ tx.balance | currency:'CAD':'symbol-narrow':'1.2-2' }}</td></tr>
-              <tr *ngIf="s.transactions.length === 0"><td colspan="5" class="empty">No transaction rows were extracted for this statement.</td></tr>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Exclude?</th><th>Withdrawals</th><th>Deposits</th><th>Balance</th><th>Action</th></tr></thead><tbody>
+              <tr *ngFor="let tx of s.transactions"><td>{{ tx.date || '—' }}</td><td>{{ tx.description || '—' }} <small *ngIf="tx.categorySource">({{ tx.categorySource }})</small></td>
+                <td><select [(ngModel)]="tx.editCategory"><option *ngFor="let c of categories" [value]="c">{{ c }}</option></select></td>
+                <td><input type="checkbox" [(ngModel)]="tx.editExcluded" aria-label="Exclude from spending" /></td><td class="debit">{{ tx.withdrawals ? (tx.withdrawals | currency:'CAD':'symbol-narrow':'1.2-2') : '—' }}</td><td class="credit">{{ tx.deposits ? (tx.deposits | currency:'CAD':'symbol-narrow':'1.2-2') : '—' }}</td><td>{{ tx.balance | currency:'CAD':'symbol-narrow':'1.2-2' }}</td><td><button type="button" (click)="saveCategory(tx)">Save</button></td></tr>
+              <tr *ngIf="s.transactions.length === 0"><td colspan="8" class="empty">No transaction rows were extracted for this statement.</td></tr>
             </tbody></table></div>
           </div>
         </article>

@@ -48,6 +48,9 @@ export class Scenarios implements OnInit {
   selectedPlanId = 'baseline';
   selectedComparisonMonth = '';
   availableComparisonMonths: string[] = [];
+  categoryMonthlyTargets: Record<string, number> = {};
+  assumptionRows: Array<{ category: string; planned: number; actual: number; target: number; transactions: number }> = [];
+  assumptionsReady = false;
   expandedComparisonCategory: string | null = null;
 
   ngOnInit(): void {
@@ -84,6 +87,17 @@ export class Scenarios implements OnInit {
     ).subscribe({
       next: (data) => {
         this.comparison = data;
+        if (!month) {
+          this.assumptionRows = (data.categories ?? [])
+            .filter(row => row.plannedMonthly > 0 || row.actualMonthlyAverage > 0 || row.transactionCount > 0)
+            .map(row => {
+              const target = row.actualMonthlyAverage > 0 ? row.actualMonthlyAverage : row.plannedMonthly;
+              this.categoryMonthlyTargets[row.category] = Number(target.toFixed(2));
+              return { category: row.category, planned: row.plannedMonthly, actual: row.actualMonthlyAverage,
+                target: Number(target.toFixed(2)), transactions: row.transactionCount };
+            });
+          this.assumptionsReady = true;
+        }
         if (!month && data.periodStart && data.periodEnd) {
           const start = new Date(data.periodStart + 'T12:00:00');
           const end = new Date(data.periodEnd + 'T12:00:00');
@@ -125,6 +139,13 @@ export class Scenarios implements OnInit {
       cursor.setMonth(cursor.getMonth() + 1);
     }
     return months.reverse();
+  }
+
+  updateCategoryTarget(category: string, value: number): void {
+    const safeValue = Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0;
+    this.categoryMonthlyTargets[category] = Number(safeValue.toFixed(2));
+    const row = this.assumptionRows.find(item => item.category === category);
+    if (row) row.target = this.categoryMonthlyTargets[category];
   }
 
   toggleComparisonTransactions(category: string): void {
@@ -206,6 +227,7 @@ export class Scenarios implements OnInit {
       currency: this.currency,
       protectedReserve: Number(this.protectedReserve),
       excludedAccountIds: this.excludedAccountIds,
+      categoryMonthlyTargets: { ...this.categoryMonthlyTargets },
     };
 
     console.log('What-If simulation request:', request);

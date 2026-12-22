@@ -17,6 +17,11 @@ interface StatementTransaction {
   withdrawals: number | null;
   deposits: number | null;
   balance: number | null;
+  category?: string;
+  categorySource?: string;
+  excludedFromSpending?: boolean;
+  editCategory?: string;
+  editExcluded?: boolean;
 }
 
 interface StatementHistoryItem {
@@ -73,9 +78,17 @@ export class Statements implements OnInit {
   expanded = new Set<number>();
   search = '';
   historyExpanded = false;
+  readonly categories = ['RENT','GROCERIES','TRANSPORTATION','PHONE','UTILITIES','INTERNET','SUBSCRIPTIONS','INSURANCE','OTHER'];
+  ruleKeyword = '';
+  ruleCategory = 'RENT';
+  applyRuleExisting = true;
+  ruleMessage = '';
+  analytics: any[] = [];
+  analyticsWarning = '';
 
   ngOnInit(): void {
     this.load();
+    this.loadAnalytics();
   }
 
   load(): void {
@@ -110,6 +123,7 @@ export class Statements implements OnInit {
         }
 
         this.statements = rows;
+        this.statements.forEach(st => (st.transactions || []).forEach(tx => { tx.editCategory = tx.category || 'OTHER'; tx.editExcluded = !!tx.excludedFromSpending; }));
 
         console.log('Statements loaded:', this.statements);
         console.log('Statement count:', this.statements.length);
@@ -135,6 +149,26 @@ export class Statements implements OnInit {
         this.cdr.markForCheck();
       }
 
+    });
+  }
+
+  loadAnalytics(): void {
+    this.http.get<any>(`${this.apiUrl}/analytics`).subscribe({next: r => { this.analytics = r?.categories ?? []; this.analyticsWarning = r?.coverageWarning ?? ''; this.cdr.markForCheck(); }, error: () => { this.analytics = []; }});
+  }
+
+  saveCategory(tx: StatementTransaction): void {
+    const category = tx.editCategory || tx.category || 'OTHER';
+    this.http.patch<any>(`${this.apiUrl}/transactions/${tx.id}/category`, { category, excludeFromSpending: !!tx.editExcluded }).subscribe({
+      next: () => { tx.category = category; tx.categorySource = 'USER'; tx.excludedFromSpending = !!tx.editExcluded; this.loadAnalytics(); this.ruleMessage = 'Transaction category saved.'; this.cdr.markForCheck(); },
+      error: e => { this.ruleMessage = e?.error?.message || 'Could not save this transaction.'; this.cdr.markForCheck(); }
+    });
+  }
+
+  saveRule(): void {
+    if (!this.ruleKeyword.trim()) { this.ruleMessage = 'Enter a description keyword first.'; return; }
+    this.http.post<any>(`${this.apiUrl}/rules`, { keyword: this.ruleKeyword.trim(), category: this.ruleCategory, applyExisting: this.applyRuleExisting }).subscribe({
+      next: () => { this.ruleMessage = `Rule saved: descriptions containing “${this.ruleKeyword}” will be categorised as ${this.ruleCategory}.`; this.ruleKeyword = ''; this.load(); this.loadAnalytics(); },
+      error: e => { this.ruleMessage = e?.error?.message || 'Could not save the rule.'; }
     });
   }
 

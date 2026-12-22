@@ -28,7 +28,39 @@
         </label>
         <p *ngIf="!contextLoading && !accounts.length">No accounts have been recorded yet.</p>
       </div>
-      <button class="primary-button" type="submit" [disabled]="loading">{{ loading ? 'Analysing your finances…' : 'Analyse financial impact →' }}</button>
+      <section class="spending-assumptions" *ngIf="assumptionsReady">
+        <div class="assumptions-heading">
+          <p class="section-kicker">YOUR SPENDING ASSUMPTIONS</p>
+          <h3>What should PocketIQ project each month?</h3>
+          <p class="muted">Manual budgets and statement averages are shown side by side. Adjust the monthly target before running your scenario.</p>
+        </div>
+        <p class="assumptions-empty" *ngIf="!assumptionRows.length">
+          No budget or statement history is available yet. You can still run the simulator using your recorded future commitments.
+        </p>
+        <div class="assumptions-table-wrap" *ngIf="assumptionRows.length">
+          <table class="assumptions-table">
+            <thead><tr><th>Category</th><th>Manual plan / month</th><th>Actual avg. / month</th><th>Your projected target / month</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let row of assumptionRows">
+                <td>{{ categoryLabel(row.category) }}</td>
+                <td>{{ row.planned | currency:currency }}</td>
+                <td>
+                  <span>{{ row.actual | currency:currency }}</span>
+                  <small class="assumption-evidence" *ngIf="row.transactions">{{ row.transactions }} transactions</small>
+                </td>
+                <td>
+                  <input class="assumption-input" type="number" min="0" step="0.01"
+                    [name]="'target-' + row.category"
+                    [ngModel]="categoryMonthlyTargets[row.category]"
+                    (ngModelChange)="updateCategoryTarget(row.category, $event)" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="assumptions-footnote">The target is a monthly category total. Fixed recurring commitments remain scheduled separately; PocketIQ uses the remaining amount as the variable-spending assumption. Historical transactions are used as evidence, not deducted again from your current balance.</p>
+      </section>
+      <button class="primary-button" type="submit" [disabled]="loading || comparisonLoading">{{ loading ? 'Analysing your finances…' : comparisonLoading ? 'Refreshing spending history…' : 'Analyse financial impact →' }}</button>
       <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
     </form>
 
@@ -149,6 +181,31 @@
       <strong><span aria-hidden="true">⚠</span> Things to verify</strong>
       <ul><li *ngFor="let warning of data.dataWarnings">{{ warning }}</li></ul>
     </div>
+
+    <section class="panel result-assumptions" *ngIf="data.spendingAssumptions?.length">
+      <div class="detail-heading">
+        <div>
+          <p class="section-kicker">SPENDING MODEL</p>
+          <h2>What PocketIQ used</h2>
+          <p class="muted">These monthly assumptions feed the future cash-flow projection. Historical transactions are not replayed against today's balance.</p>
+        </div>
+      </div>
+      <div class="assumptions-table-wrap">
+        <table class="assumptions-table">
+          <thead><tr><th>Category</th><th>Manual plan</th><th>Observed average</th><th>Fixed commitments</th><th>Projected variable</th><th>Evidence</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let item of data.spendingAssumptions">
+              <td>{{ categoryLabel(item.category) }}</td>
+              <td>{{ item.plannedMonthly | currency:data.currency }}</td>
+              <td>{{ item.observedMonthlyAverage | currency:data.currency }}</td>
+              <td>{{ item.fixedMonthly | currency:data.currency }}</td>
+              <td>{{ item.selectedVariableMonthly | currency:data.currency }}</td>
+              <td>{{ item.transactionCount }} tx</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
     <div class="result-summary" *ngIf="data.plans?.length">
       <div class="summary-copy">
