@@ -53,6 +53,7 @@ export class Dashboard implements OnInit {
   isUploadingStatement = false;
   statementUploadMessage = '';
   statementUploadError = '';
+  lastUploadedStatementId: number | null = null;
 
   ngOnInit(): void {
     this.loadDashboard();
@@ -126,6 +127,7 @@ export class Dashboard implements OnInit {
   ): void {
     this.statementUploadMessage = '';
     this.statementUploadError = '';
+    this.lastUploadedStatementId = null;
 
     const bank = bankValue.trim();
     if (!bank) {
@@ -167,6 +169,7 @@ export class Dashboard implements OnInit {
         this.isUploadingStatement = false;
         this.statementUploadMessage =
           `Saved ${res.insertedTransactions} transaction(s) for ${res.bankCode} (${res.status}).`;
+        this.lastUploadedStatementId = res.statementId;
         bankInput.value = '';
         fileInput.value = '';
         this.cdr.markForCheck();

@@ -55,7 +55,7 @@
           aria-label="Close"
           (mouseenter)="modalCloseBtn.style.background = '#eef3ee'; modalCloseBtn.style.color = '#1e3c2e'"
           (mouseleave)="modalCloseBtn.style.background = 'transparent'; modalCloseBtn.style.color = '#66736b'"
-          (click)="statementFile.value = ''; bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'; statementUploadMessage = ''; statementUploadError = ''; uploadDialog.close()"
+          (click)="statementFile.value = ''; bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'; statementUploadMessage = ''; statementUploadError = ''; lastUploadedStatementId = null; uploadDialog.close()"
           style="background: transparent; border: none; border-radius: 8px; font-size: 1.45rem; line-height: 1; color: #66736b; cursor: pointer; padding: 0.15rem 0.4rem;"
         >
           ×
@@ -280,9 +280,20 @@
         {{ statementUploadError }}
       </p>
 
-      <p *ngIf="statementUploadMessage" style="margin: 0; padding: 0.65rem 0.85rem; border-radius: 8px; background: #eef3ee; color: #1e3c2e; font-size: 0.86rem; font-weight: 500;">
-        {{ statementUploadMessage }}
-      </p>
+      <div
+        *ngIf="statementUploadMessage"
+        style="margin: 0; padding: 0.75rem 0.9rem; border-radius: 10px; background: #eef3ee; border: 1px solid #d4dcd4; color: #1e3c2e; font-size: 0.86rem; font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;"
+      >
+        <span>{{ statementUploadMessage }}</span>
+        <a
+          [routerLink]="['/insights']"
+          [queryParams]="lastUploadedStatementId ? { statementId: lastUploadedStatementId } : null"
+          (click)="uploadDialog.close()"
+          style="background: #1e3c2e; color: #ffffff; text-decoration: none; border-radius: 8px; padding: 0.42rem 0.85rem; font-size: 0.82rem; font-weight: 600; white-space: nowrap;"
+        >
+          View Insights →
+        </a>
+      </div>
 
       <div style="display: flex; justify-content: flex-end; gap: 0.75rem; padding-top: 0.25rem;">
         <button
@@ -290,7 +301,7 @@
           type="button"
           (mouseenter)="modalCancelBtn.style.background = '#f5f6f1'"
           (mouseleave)="modalCancelBtn.style.background = '#ffffff'"
-          (click)="statementFile.value = ''; bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'; statementUploadMessage = ''; statementUploadError = ''; uploadDialog.close()"
+          (click)="statementFile.value = ''; bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'; statementUploadMessage = ''; statementUploadError = ''; lastUploadedStatementId = null; uploadDialog.close()"
           style="background: #ffffff; color: #4a574f; border: 1px solid #d4dcd4; border-radius: 10px; padding: 0.65rem 1.2rem; font-family: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;"
         >
           Cancel

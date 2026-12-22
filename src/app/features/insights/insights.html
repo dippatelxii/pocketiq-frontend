@@ -1,0 +1,379 @@
+<div class="insights-container">
+
+  <header class="insights-header">
+    <div>
+      <p class="eyebrow">STATEMENT ANALYTICS</p>
+      <h1>Financial Insights</h1>
+      <p class="subtitle">
+        Verified metrics calculated strictly from your uploaded bank statement data.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <select
+        *ngIf="data && data.availableStatements.length > 0"
+        class="statement-select"
+        aria-label="Select bank statement"
+        [value]="selectedStatementId"
+        (change)="onStatementChange($event)"
+      >
+        <option *ngFor="let s of data.availableStatements" [value]="s.statementId">
+          {{ s.bankCode }}
+          <ng-container *ngIf="s.periodStart && s.periodEnd">
+            · {{ s.periodStart | date:'MMM d' }} – {{ s.periodEnd | date:'MMM d, y' }}
+          </ng-container>
+        </option>
+      </select>
+
+      <a routerLink="/dashboard" class="secondary-button">
+        ← Back to Dashboard
+      </a>
+    </div>
+  </header>
+
+  <div *ngIf="loading" class="state-card">
+    Calculating your statement insights...
+  </div>
+
+  <div *ngIf="!loading && errorMessage" class="state-card error-state">
+    <span>{{ errorMessage }}</span>
+    <button type="button" class="primary-button" (click)="loadInsights(selectedStatementId)">
+      Try again
+    </button>
+  </div>
+
+  <div *ngIf="!loading && !errorMessage && data && !data.hasData" class="state-card">
+    <h3>No parsed statements yet</h3>
+    <p>Upload a Canadian bank statement PDF from your dashboard to unlock all 10 verified insights.</p>
+    <a routerLink="/dashboard" class="primary-button">Go to Dashboard</a>
+  </div>
+
+  <ng-container *ngIf="!loading && !errorMessage && data && data.hasData && data.statement && data.cashFlow && data.reconciliation && data.balanceTrajectory && data.burnRate && data.incomeBreakdown && data.extremes && data.concentration && data.activityCadence">
+
+    <section class="meta-strip">
+      <span class="meta-pill">{{ data.statement.bankCode }}</span>
+      <span *ngIf="data.statement.periodStart && data.statement.periodEnd" class="meta-text">
+        {{ data.statement.periodStart | date:'mediumDate' }} – {{ data.statement.periodEnd | date:'mediumDate' }}
+      </span>
+      <span class="meta-text">
+        {{ data.statement.totalTransactions }} transactions
+        ({{ data.statement.depositCount }} deposits · {{ data.statement.withdrawalCount }} withdrawals)
+      </span>
+      <span
+        class="status-pill"
+        [class.status-ok]="data.reconciliation.reconciled === true"
+        [class.status-warn]="data.reconciliation.reconciled === false"
+      >
+        {{
+          data.reconciliation.reconciled === true
+            ? '✓ Reconciled ($0.00 diff)'
+            : (data.reconciliation.reconciled === false
+                ? 'Variance: ' + (data.reconciliation.variance | currency:'CAD')
+                : 'Summary balances unavailable')
+        }}
+      </span>
+    </section>
+
+    <!-- Insights 1, 2, 3 (summary), 8 -->
+    <section class="summary-grid">
+
+      <!-- Insight 1 -->
+      <article class="summary-card primary">
+        <span class="card-label">1 · Net Cash Flow</span>
+        <h2>{{ data.cashFlow.netCashFlow | currency:'CAD' }}</h2>
+        <span class="card-note">
+          Savings rate:
+          {{ data.cashFlow.savingsRatePct !== null ? (data.cashFlow.savingsRatePct | number:'1.1-1') + '%' : '—' }}
+        </span>
+      </article>
+
+      <!-- Insight 2 -->
+      <article class="summary-card">
+        <span class="card-label">2 · Reconciliation</span>
+        <h2>
+          {{
+            data.reconciliation.reconciled === true
+              ? 'Matched'
+              : (data.reconciliation.reconciled === false ? 'Check Diff' : 'N/A')
+          }}
+        </h2>
+        <span class="card-note" *ngIf="data.reconciliation.canReconcile">
+          Calc {{ data.reconciliation.calculatedClosingBalance | currency:'CAD' }} vs.
+          Stmt {{ data.reconciliation.statementClosingBalance | currency:'CAD' }}
+        </span>
+        <span class="card-note" *ngIf="!data.reconciliation.canReconcile">
+          Opening or closing balance missing
+        </span>
+      </article>
+
+      <!-- Insight 3 -->
+      <article class="summary-card">
+        <span class="card-label">3 · Closing Balance</span>
+        <h2>{{ data.balanceTrajectory.closingBalance !== null ? (data.balanceTrajectory.closingBalance | currency:'CAD') : '—' }}</h2>
+        <span class="card-note" *ngIf="data.balanceTrajectory.lowBalance !== null && data.balanceTrajectory.highBalance !== null">
+          Range {{ data.balanceTrajectory.lowBalance | currency:'CAD' }} – {{ data.balanceTrajectory.highBalance | currency:'CAD' }}
+        </span>
+      </article>
+
+      <!-- Insight 8 -->
+      <article class="summary-card">
+        <span class="card-label">8 · Daily Burn Rate</span>
+        <h2>{{ data.burnRate.avgDailySpend | currency:'CAD' }}/day</h2>
+        <span class="card-note">
+          Runway:
+          {{ data.burnRate.estimatedRunwayDays !== null ? data.burnRate.estimatedRunwayDays + ' days' : '—' }}
+          · Ratio:
+          {{ data.burnRate.inflowToOutflowRatio !== null ? data.burnRate.inflowToOutflowRatio + '×' : '—' }}
+        </span>
+      </article>
+
+    </section>
+
+    <!-- Charts Row: Insight 3 (Trajectory) & Insight 10 (Daily Cash Flow) -->
+    <section class="content-grid">
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <h3>3 · Balance Trajectory</h3>
+            <p>End-of-day running balance across {{ data.burnRate.periodDays }} days</p>
+          </div>
+          <span class="delta-badge" *ngIf="data.balanceTrajectory.netBalanceChange !== null"
+            [class.neg]="data.balanceTrajectory.netBalanceChange < 0">
+            {{ data.balanceTrajectory.netBalanceChange >= 0 ? '+' : '' }}{{ data.balanceTrajectory.netBalanceChange | currency:'CAD' }}
+          </span>
+        </div>
+
+        <div *ngIf="balanceDots.length > 0" class="svg-chart-wrap">
+          <svg viewBox="0 0 640 180" class="line-chart" role="img" aria-label="Balance trajectory chart">
+            <path *ngIf="balanceAreaPath" [attr.d]="balanceAreaPath" class="chart-area"></path>
+            <polyline *ngIf="balanceDots.length > 1" [attr.points]="balancePolyline" class="chart-line"></polyline>
+            <circle
+              *ngFor="let dot of balanceDots"
+              [attr.cx]="dot.x"
+              [attr.cy]="dot.y"
+              r="4"
+              class="chart-dot"
+            >
+              <title>{{ dot.date }}: {{ dot.balance | currency:'CAD' }}</title>
+            </circle>
+          </svg>
+        </div>
+
+        <div class="stats-inline">
+          <div>
+            <span class="mini-label">High</span>
+            <strong>{{ data.balanceTrajectory.highBalance !== null ? (data.balanceTrajectory.highBalance | currency:'CAD') : '—' }}</strong>
+            <small *ngIf="data.balanceTrajectory.highDate">{{ data.balanceTrajectory.highDate | date:'MMM d' }}</small>
+          </div>
+          <div>
+            <span class="mini-label">Low</span>
+            <strong>{{ data.balanceTrajectory.lowBalance !== null ? (data.balanceTrajectory.lowBalance | currency:'CAD') : '—' }}</strong>
+            <small *ngIf="data.balanceTrajectory.lowDate">{{ data.balanceTrajectory.lowDate | date:'MMM d' }}</small>
+          </div>
+          <div>
+            <span class="mini-label">Opening</span>
+            <strong>{{ data.balanceTrajectory.openingBalance !== null ? (data.balanceTrajectory.openingBalance | currency:'CAD') : '—' }}</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <h3>10 · Activity Cadence &amp; Daily Net Flow</h3>
+            <p>
+              {{ data.activityCadence.spendDays }} spend days ·
+              {{ data.activityCadence.noSpendDays }} no-spend days ·
+              {{ data.activityCadence.depositDays }} deposit days
+            </p>
+          </div>
+        </div>
+
+        <div class="bar-chart" *ngIf="data.activityCadence.dailySeries.length > 0">
+          <div class="bar-slot" *ngFor="let day of data.activityCadence.dailySeries"
+            [title]="day.date + ' — Net: ' + (day.net | currency:'CAD')">
+            <div class="bar-half top">
+              <div *ngIf="day.net > 0" class="bar pos" [style.height.%]="barHeightPct(day.net)"></div>
+            </div>
+            <div class="bar-half bottom">
+              <div *ngIf="day.net < 0" class="bar neg" [style.height.%]="barHeightPct(day.net)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-inline">
+          <div>
+            <span class="mini-label">Best Net Day</span>
+            <strong class="pos-text">{{ data.activityCadence.biggestGainAmount !== null ? ('+' + (data.activityCadence.biggestGainAmount | currency:'CAD')) : '—' }}</strong>
+            <small *ngIf="data.activityCadence.biggestGainDate">{{ data.activityCadence.biggestGainDate | date:'MMM d' }}</small>
+          </div>
+          <div>
+            <span class="mini-label">Largest Net Drop</span>
+            <strong class="neg-text">{{ data.activityCadence.biggestDropAmount !== null ? (data.activityCadence.biggestDropAmount | currency:'CAD') : '—' }}</strong>
+            <small *ngIf="data.activityCadence.biggestDropDate">{{ data.activityCadence.biggestDropDate | date:'MMM d' }}</small>
+          </div>
+          <div>
+            <span class="mini-label">Active Days</span>
+            <strong>{{ data.activityCadence.activeDays }} / {{ data.burnRate.periodDays }}</strong>
+          </div>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- Breakdown Row: Insight 5 (Spending by Type) & Insight 4 (Income Breakdown) -->
+    <section class="content-grid">
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <h3>5 · Spending by Payment Type</h3>
+            <p>Total withdrawals: {{ data.cashFlow.totalWithdrawals | currency:'CAD' }}</p>
+          </div>
+        </div>
+
+        <div *ngIf="data.spendingByType.length === 0" class="empty-state">
+          No withdrawals recorded in this statement.
+        </div>
+
+        <div class="progress-row" *ngFor="let item of data.spendingByType">
+          <div class="progress-meta">
+            <strong>{{ item.type }}</strong>
+            <span>
+              {{ item.count }} tx · {{ item.total | currency:'CAD' }}
+              <ng-container *ngIf="item.sharePct !== null">({{ item.sharePct | number:'1.1-1' }}%)</ng-container>
+            </span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" [style.width.%]="item.sharePct ?? 0"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <h3>4 · Income Breakdown</h3>
+            <p>Total deposits: {{ data.cashFlow.totalDeposits | currency:'CAD' }}</p>
+          </div>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress-meta">
+            <strong>{{ data.incomeBreakdown.payrollOrRecurring.label }}</strong>
+            <span>
+              {{ data.incomeBreakdown.payrollOrRecurring.count }} deposits ·
+              {{ data.incomeBreakdown.payrollOrRecurring.total | currency:'CAD' }}
+              <ng-container *ngIf="data.incomeBreakdown.payrollOrRecurring.sharePct !== null">
+                ({{ data.incomeBreakdown.payrollOrRecurring.sharePct | number:'1.1-1' }}%)
+              </ng-container>
+            </span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill income" [style.width.%]="data.incomeBreakdown.payrollOrRecurring.sharePct ?? 0"></div>
+          </div>
+          <small class="sub-detail">Avg deposit: {{ data.incomeBreakdown.payrollOrRecurring.average | currency:'CAD' }}</small>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress-meta">
+            <strong>{{ data.incomeBreakdown.otherDeposits.label }}</strong>
+            <span>
+              {{ data.incomeBreakdown.otherDeposits.count }} deposits ·
+              {{ data.incomeBreakdown.otherDeposits.total | currency:'CAD' }}
+              <ng-container *ngIf="data.incomeBreakdown.otherDeposits.sharePct !== null">
+                ({{ data.incomeBreakdown.otherDeposits.sharePct | number:'1.1-1' }}%)
+              </ng-container>
+            </span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill income muted" [style.width.%]="data.incomeBreakdown.otherDeposits.sharePct ?? 0"></div>
+          </div>
+          <small class="sub-detail">Avg deposit: {{ data.incomeBreakdown.otherDeposits.average | currency:'CAD' }}</small>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- Highlights Row: Insights 6 & 7 + Insight 9 -->
+    <section class="content-grid">
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <h3>6 &amp; 7 · Largest Transactions &amp; Concentration</h3>
+            <p>Where the biggest single movements occurred</p>
+          </div>
+        </div>
+
+        <div class="data-row" *ngIf="data.extremes.largestDeposit as dep">
+          <div class="row-icon pos-bg">↗</div>
+          <div class="row-details">
+            <strong>Largest Inflow · {{ dep.description }}</strong>
+            <span>{{ dep.date | date:'mediumDate' }} <ng-container *ngIf="dep.sharePct !== null">· {{ dep.sharePct | number:'1.1-1' }}% of deposits</ng-container></span>
+          </div>
+          <strong class="amount pos-text">+{{ dep.amount | currency:'CAD' }}</strong>
+        </div>
+
+        <div class="data-row" *ngIf="data.extremes.largestWithdrawal as wdr">
+          <div class="row-icon neg-bg">−</div>
+          <div class="row-details">
+            <strong>Largest Outflow · {{ wdr.description }}</strong>
+            <span>{{ wdr.date | date:'mediumDate' }} <ng-container *ngIf="wdr.sharePct !== null">· {{ wdr.sharePct | number:'1.1-1' }}% of withdrawals</ng-container></span>
+          </div>
+          <strong class="amount neg-text">−{{ wdr.amount | currency:'CAD' }}</strong>
+        </div>
+
+        <div class="data-row">
+          <div class="row-icon">%</div>
+          <div class="row-details">
+            <strong>Top 3 Withdrawals Combined</strong>
+            <span>Avg withdrawal size: {{ data.burnRate.avgWithdrawalSize | currency:'CAD' }}</span>
+          </div>
+          <strong class="amount">
+            {{ data.concentration.top3WithdrawalsTotal | currency:'CAD' }}
+            <small *ngIf="data.concentration.top3WithdrawalsSharePct !== null">({{ data.concentration.top3WithdrawalsSharePct | number:'1.1-1' }}%)</small>
+          </strong>
+        </div>
+
+        <div class="data-row" *ngIf="data.concentration.peakSpendDate">
+          <div class="row-icon">!</div>
+          <div class="row-details">
+            <strong>Peak Spending Day</strong>
+            <span>{{ data.concentration.peakSpendDate | date:'mediumDate' }} · {{ data.concentration.peakSpendCount }} tx</span>
+          </div>
+          <strong class="amount">
+            {{ data.concentration.peakSpendAmount | currency:'CAD' }}
+            <small *ngIf="data.concentration.peakSpendSharePct !== null">({{ data.concentration.peakSpendSharePct | number:'1.1-1' }}%)</small>
+          </strong>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <div>
+            <h3>9 · Recurring Merchants &amp; Recipients</h3>
+            <p>Counterparties with 2 or more withdrawals this period</p>
+          </div>
+        </div>
+
+        <div *ngIf="data.recurringCounterparties.length === 0" class="empty-state">
+          No repeat withdrawal counterparties detected in this statement.
+        </div>
+
+        <div class="data-row" *ngFor="let item of data.recurringCounterparties">
+          <div class="row-icon">↻</div>
+          <div class="row-details">
+            <strong>{{ item.name }}</strong>
+            <span>{{ item.count }} times · Avg {{ item.averageAmount | currency:'CAD' }}</span>
+          </div>
+          <strong class="amount">{{ item.totalAmount | currency:'CAD' }}</strong>
+        </div>
+      </article>
+
+    </section>
+
+  </ng-container>
+
+</div>
