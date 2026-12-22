@@ -14,6 +14,7 @@ import {
   ScenarioAccountOption,
   ScenarioPlan,
   ScenarioSimulationResponse,
+  ScenarioComparison,
 } from './models/scenario.model';
 
 @Component({
@@ -41,9 +42,16 @@ export class Scenarios implements OnInit {
   errorMessage = '';
 
   result: ScenarioSimulationResponse | null = null;
+  comparison: ScenarioComparison | null = null;
+  comparisonLoading = false;
+  comparisonError = '';
   selectedPlanId = 'baseline';
+  selectedComparisonMonth = '';
+  availableComparisonMonths: string[] = [];
+  expandedComparisonCategory: string | null = null;
 
   ngOnInit(): void {
+    this.loadComparison();
     this.scenarioService
       .getContext()
       .pipe(timeout({ first: 30000 }))
@@ -64,6 +72,73 @@ export class Scenarios implements OnInit {
           this.cdr.markForCheck();
         },
       });
+  }
+
+  loadComparison(month = this.selectedComparisonMonth): void {
+    this.selectedComparisonMonth = month;
+    this.comparisonLoading = true;
+    this.comparisonError = '';
+    this.scenarioService.getComparison(this.currency, month || undefined).pipe(
+      timeout({ first: 30000 }),
+      finalize(() => { this.comparisonLoading = false; this.cdr.markForCheck(); })
+    ).subscribe({
+      next: (data) => {
+        this.comparison = data;
+        if (!month && data.periodStart && data.periodEnd) {
+          const start = new Date(data.periodStart + 'T12:00:00');
+          const end = new Date(data.periodEnd + 'T12:00:00');
+          const months: string[] = [];
+          const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+          const last = new Date(end.getFullYear(), end.getMonth(), 1);
+          while (cursor <= last) {
+            months.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`);
+            cursor.setMonth(cursor.getMonth() + 1);
+          }
+          this.availableComparisonMonths = months.reverse();
+          const latest = data.periodEnd.slice(0, 7);
+          if (this.selectedComparisonMonth !== latest) {
+            this.selectedComparisonMonth = latest;
+            this.loadComparison(latest);
+            return;
+          }
+        }
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        console.error('Planned vs actual comparison failed:', error);
+        this.comparisonError = 'Could not load the statement comparison. You can still use the manual simulator.';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  get comparisonMonths(): string[] {
+    if (this.availableComparisonMonths.length) return this.availableComparisonMonths;
+    if (!this.comparison?.periodStart || !this.comparison?.periodEnd) return [];
+    const start = new Date(this.comparison.periodStart + 'T12:00:00');
+    const end = new Date(this.comparison.periodEnd + 'T12:00:00');
+    const months: string[] = [];
+    const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    const last = new Date(end.getFullYear(), end.getMonth(), 1);
+    while (cursor <= last) {
+      months.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`);
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return months.reverse();
+  }
+
+  toggleComparisonTransactions(category: string): void {
+    this.expandedComparisonCategory =
+      this.expandedComparisonCategory === category ? null : category;
+  }
+
+  comparisonMonthLabel(value: string): string {
+    const [year, month] = value.split('-').map(Number);
+    return new Date(year, month - 1, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
+  }
+
+  categoryLabel(category: string): string {
+    return category.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   }
 
   toggleExcludedAccount(id: number, checked: boolean): void {
@@ -105,6 +180,7 @@ export class Scenarios implements OnInit {
   runSimulation(): void {
     this.errorMessage = '';
     this.result = null;
+    this.loadComparison();
 
     if (
       !this.title.trim() ||

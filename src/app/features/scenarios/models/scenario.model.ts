@@ -56,3 +56,39 @@ export interface ScenarioSimulationResponse {
   dataWarnings: string[];
   plans: ScenarioPlan[];
 }
+
+export interface ScenarioTransactionDetail {
+  date: string;
+  description: string;
+  amount: number;
+  bank: string;
+}
+
+export interface ScenarioCategoryComparison {
+  category: string;
+  plannedMonthly: number;
+  actualTotal: number;
+  actualMonthlyAverage: number;
+  monthlyVariance: number;
+  transactionCount: number;
+  upcomingDueAmount: number;
+  upcomingDueDate: string | null;
+  comparisonStatus: 'UPCOMING' | 'NO_MATCH' | 'DUE_DATE_UNKNOWN' | 'OBSERVED';
+  transactions: ScenarioTransactionDetail[];
+}
+
+export interface ScenarioComparison {
+  hasStatementData: boolean;
+  periodStart: string | null;
+  periodEnd: string | null;
+  monthsCovered: number;
+  coveredDays: number;
+  transactionsReviewed: number;
+  spendingTransactions: number;
+  excludedTransfers: number;
+  excludedDuplicateRows: number;
+  excludedNonActivityRows: number;
+  totalActualSpending: number;
+  categories: ScenarioCategoryComparison[];
+  notes: string[];
+}

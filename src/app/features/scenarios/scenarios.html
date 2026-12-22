@@ -42,6 +42,95 @@
     </section>
   </section>
 
+  <section class="panel comparison-panel">
+    <div class="comparison-heading">
+      <div>
+        <p class="section-kicker">YOUR FINANCIAL REALITY CHECK</p>
+        <h2>Planned vs. actual spending</h2>
+        <p class="muted">Compare the monthly budget you entered with spending extracted from uploaded bank statements.</p>
+      </div>
+      <div class="comparison-controls" *ngIf="comparison?.periodStart && comparison?.periodEnd">
+        <label for="comparison-month">View month</label>
+        <select id="comparison-month" [ngModel]="selectedComparisonMonth" (ngModelChange)="loadComparison($event)">
+          <option *ngFor="let month of comparisonMonths" [value]="month">{{ comparisonMonthLabel(month) }}</option>
+        </select>
+      </div>
+    </div>
+    <p class="muted comparison-loading" *ngIf="comparisonLoading">Analysing statement transactions…</p>
+    <p class="error" *ngIf="comparisonError">{{ comparisonError }}</p>
+    <ng-container *ngIf="comparison as actual">
+      <div class="comparison-empty" *ngIf="!actual.hasStatementData || actual.spendingTransactions === 0">
+        <strong>No statement spending available yet</strong>
+        <p>Upload a bank statement to compare actual spending with your manual budget. Your manual What-If simulator remains available.</p>
+      </div>
+      <ng-container *ngIf="actual.spendingTransactions > 0">
+        <div class="comparison-metrics">
+          <div><small>Actual spending · {{ selectedComparisonMonth ? comparisonMonthLabel(selectedComparisonMonth) : 'All statement months' }}</small><strong>{{ actual.totalActualSpending | currency:currency }}</strong></div>
+          <div><small>Transactions counted as spending</small><strong>{{ actual.spendingTransactions }}</strong></div>
+          <div><small>Selected month</small><strong>{{ selectedComparisonMonth ? comparisonMonthLabel(selectedComparisonMonth) : 'All months' }}</strong></div>
+        </div>
+        <div class="comparison-table-wrap">
+          <table class="comparison-table">
+            <thead><tr><th>Category</th><th>Planned / month</th><th>Spent in selected month</th><th>Over / under budget</th><th>Transactions</th></tr></thead>
+            <tbody>
+              <ng-container *ngFor="let row of actual.categories">
+                <tr [class]="row.monthlyVariance > 0 ? 'over-budget' : 'under-budget'">
+                  <td>{{ categoryLabel(row.category) }}</td>
+                  <td>{{ row.plannedMonthly | currency:currency }}</td>
+                  <td>{{ row.actualMonthlyAverage | currency:currency }}</td>
+                  <td>{{ row.monthlyVariance > 0 ? '+' : '' }}{{ row.monthlyVariance | currency:currency }}</td>
+                  <td class="transaction-action-cell">
+                    <ng-container *ngIf="row.transactionCount > 0; else noTransactions">
+                      <button
+                        type="button"
+                        class="view-transactions-button"
+                        (click)="toggleComparisonTransactions(row.category)"
+                        [attr.aria-expanded]="expandedComparisonCategory === row.category">
+                        <span class="transaction-count">{{ row.transactionCount }}</span>
+                        <span>{{ expandedComparisonCategory === row.category ? 'Hide details' : 'View transactions' }}</span>
+                        <span class="transaction-chevron" aria-hidden="true">{{ expandedComparisonCategory === row.category ? '⌃' : '⌄' }}</span>
+                      </button>
+                    </ng-container>
+                    <ng-template #noTransactions><span class="no-transaction-count">0</span></ng-template>
+                  </td>
+                </tr>
+                <tr class="transaction-detail-row" *ngIf="expandedComparisonCategory === row.category">
+                  <td colspan="5">
+                    <div class="transaction-detail-panel">
+                      <strong>{{ categoryLabel(row.category) }} · {{ row.transactions?.length || 0 }} transactions</strong>
+                      <div class="transaction-detail-empty" *ngIf="!row.transactions?.length">
+                        No transaction details were returned for this category.
+                      </div>
+                      <div class="transaction-detail-table-wrap" *ngIf="row.transactions?.length">
+                        <table class="transaction-detail-table">
+                          <thead>
+                            <tr><th>Date</th><th>Description</th><th>Bank</th><th>Amount</th></tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let transaction of row.transactions">
+                              <td>{{ transaction.date | date:'MMM d, y' }}</td>
+                              <td>{{ transaction.description || '—' }}</td>
+                              <td>{{ transaction.bank || '—' }}</td>
+                              <td>{{ transaction.amount | currency:currency }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </ng-container>
+            </tbody>
+          </table>
+        </div>
+        <div class="comparison-notes">
+          <p *ngFor="let note of actual.notes">{{ note }}</p>
+          <p>Excluded from spending: {{ actual.excludedTransfers }} matched transfer rows, {{ actual.excludedDuplicateRows }} overlapping duplicate rows, and {{ actual.excludedNonActivityRows }} statement summary/non-activity rows. Unmatched transfers are retained until verified.</p>
+        </div>
+      </ng-container>
+    </ng-container>
+  </section>
+
   <section class="results" *ngIf="result as data" aria-live="polite">
     <div class="results-heading">
       <div>
