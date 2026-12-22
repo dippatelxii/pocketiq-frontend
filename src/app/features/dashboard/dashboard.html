@@ -22,6 +22,18 @@
         style="height: auto; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: #ffffff; color: #1e3c2e; border: none; box-shadow: inset 0 0 0 1px #cdd6ce; font-family: inherit; font-size: inherit; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, box-shadow 0.15s ease;"
       >
         Upload Statement
+
+        <a
+        #headerInsightsBtn
+        routerLink="/insights"
+        class="scenario-button"
+        (mouseenter)="headerInsightsBtn.style.background = '#eef3ee'; headerInsightsBtn.style.boxShadow = 'inset 0 0 0 1px #1e3c2e'"
+        (mouseleave)="headerInsightsBtn.style.background = '#ffffff'; headerInsightsBtn.style.boxShadow = 'inset 0 0 0 1px #cdd6ce'"
+        style="height: auto; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: #ffffff; color: #1e3c2e; border: none; box-shadow: inset 0 0 0 1px #cdd6ce; font-family: inherit; font-size: inherit; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, box-shadow 0.15s ease;"
+      >
+        Insights
+      </a>
+
       </button>
 
       <a routerLink="/scenarios" class="scenario-button">
