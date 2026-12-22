@@ -1,0 +1,13 @@
+.records-page { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 4rem; color: var(--text, #1d2b23); }
+.back-link { color: var(--primary, #1e3c2e); text-decoration: none; font-weight: 650; }
+header { margin: 1.5rem 0 2rem; } header h1 { margin: .25rem 0; } header p:last-child { color: #68756c; }
+.eyebrow { font-size: .75rem; font-weight: 750; letter-spacing: .12em; color: #647368; }
+.record-section { margin: 2rem 0; } .record-section h2 { margin-bottom: .75rem; }
+.record-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem; margin: .65rem 0; border: 1px solid #dce4dc; border-radius: 14px; background: #fff; }
+.record-card h3 { margin: 0 0 .25rem; } .record-card p { margin: .25rem 0; color: #68756c; font-size: .9rem; } .record-card strong { display: inline-block; margin-top: .3rem; font-size: 1.1rem; }
+.edit-grid { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+label { display: flex; flex-direction: column; gap: .35rem; font-size: .88rem; font-weight: 650; } input, select { box-sizing: border-box; width: 100%; min-height: 42px; padding: .55rem .65rem; border: 1px solid #cbd6cb; border-radius: 8px; background: #fff; color: #1d2b23; font: inherit; }
+.check { flex-direction: row; align-items: center; } .check input { width: auto; min-height: auto; } .muted, .footnote { color: #68756c; font-weight: 400; }
+.actions { display: flex; gap: .6rem; margin-top: 1rem; } button { border: 0; border-radius: 9px; padding: .65rem 1rem; background: #1e3c2e; color: #fff; font: inherit; font-weight: 650; cursor: pointer; } button:disabled { opacity: .6; cursor: wait; } button.secondary { background: #edf2ed; color: #1e3c2e; }
+.notice { padding: .8rem 1rem; border-radius: 9px; background: #f2f5f1; } .notice.error { background: #fff0ee; color: #8d2d25; } .notice.success { background: #edf6ee; color: #245a32; }
+@media (max-width: 640px) { .edit-grid { grid-template-columns: 1fr; } .record-card { flex-direction: column; } }

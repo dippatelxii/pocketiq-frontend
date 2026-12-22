@@ -44,6 +44,8 @@ export interface FundingOption {
   dateLabel?: string;
   /** Asks whether the money is available now, and for the date only when it is not. */
   asksAvailability?: boolean;
+  /** Lets students skip the availability question when the release date is unknown. */
+  availabilityOptional?: boolean;
   descriptionPlaceholder: string;
 }
 
@@ -89,6 +91,7 @@ export const FUNDING_OPTIONS: Record<FundingSourceType, FundingOption> = {
     amountLabel: 'About how much is in your GIC?',
     dateLabel: 'When do you expect it to be released?',
     asksAvailability: true,
+    availabilityOptional: true,
     descriptionPlaceholder: 'Study permit GIC',
   },
   [FundingSourceType.PersonalSavings]: {

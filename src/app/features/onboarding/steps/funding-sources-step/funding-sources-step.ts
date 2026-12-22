@@ -65,6 +65,7 @@ export class FundingSourcesStep extends RecordStep<FundingSource, FundingSourceR
   protected readonly availability = [
     { value: 'now', label: "Yes, it's available now" },
     { value: 'later', label: 'Not yet' },
+    { value: 'unknown', label: 'I’m not sure yet' },
   ];
 
   /** The kind of source in the form. It decides which questions are asked. */
@@ -79,7 +80,7 @@ export class FundingSourcesStep extends RecordStep<FundingSource, FundingSourceR
     available: [
       '',
       (control: AbstractControl) =>
-        this.option().asksAvailability && !control.value ? { required: 'Please choose one' } : null,
+        this.option().asksAvailability && !this.option().availabilityOptional && !control.value ? { required: 'Please choose one' } : null,
     ],
     nextExpectedDate: [
       '',
@@ -98,7 +99,7 @@ export class FundingSourcesStep extends RecordStep<FundingSource, FundingSourceR
   override ngOnInit(): void {
     const { available, nextExpectedDate } = this.form.controls;
     available.valueChanges.subscribe((value) =>
-      value === 'now' ? nextExpectedDate.reset() : nextExpectedDate.updateValueAndValidity(),
+      value !== 'later' ? nextExpectedDate.reset() : nextExpectedDate.updateValueAndValidity(),
     );
     super.ngOnInit();
   }
@@ -112,13 +113,17 @@ export class FundingSourcesStep extends RecordStep<FundingSource, FundingSourceR
     super.openEditor(record, value);
   }
 
+  private optionFor(type: FundingSourceType) {
+    return FUNDING_OPTIONS[type];
+  }
+
   protected toForm(source: FundingSource) {
     return {
       sourceType: source.sourceType,
       estimatedAmount: source.estimatedAmount?.toFixed(2) ?? '',
       currency: source.currency,
       frequency: source.frequency ?? '',
-      available: source.nextExpectedDate ? 'later' : 'now',
+      available: source.nextExpectedDate ? 'later' : this.optionFor(source.sourceType).availabilityOptional ? 'unknown' : 'now',
       nextExpectedDate: source.nextExpectedDate ?? '',
       description: source.description ?? '',
     };
@@ -131,7 +136,7 @@ export class FundingSourcesStep extends RecordStep<FundingSource, FundingSourceR
     // Questions this source does not ask keep whatever was saved
     const frequency = option.frequency ? value.frequency || null : (saved?.frequency ?? null);
     const date = option.dateLabel
-      ? value.nextExpectedDate || null
+      ? (option.asksAvailability && !this.expectedLater() ? null : value.nextExpectedDate || null)
       : (saved?.nextExpectedDate ?? null);
 
     return {

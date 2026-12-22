@@ -5,48 +5,63 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthUser, LoginRequest, RegisterRequest } from '../models/auth.models';
 
-interface Session {
-  user: AuthUser;
-  authorization: string;
-}
+interface Session { user: AuthUser; accessToken: string; }
+const STORAGE_KEY = 'pocketiq.session.v1';
 
-/**
- * The backend uses HTTP Basic, so every request carries the password. It is therefore kept in memory
- * only, never in browser storage, and refreshing the page signs the student out.
- */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/auth`;
-  private readonly session = signal<Session | null>(null);
+  private readonly session = signal<Session | null>(this.restoreSession());
 
   readonly user = computed(() => this.session()?.user ?? null);
-  readonly authorization = computed(() => this.session()?.authorization ?? null);
+  readonly authorization = computed(() => {
+    const token = this.session()?.accessToken;
+    return token ? `Bearer ${token}` : null;
+  });
 
   login(request: LoginRequest): Observable<AuthUser> {
-    return this.http
-      .post<AuthUser>(`${this.url}/login`, request)
-      .pipe(tap((user) => this.start(user, request.password)));
+    return this.http.post<AuthUser>(`${this.url}/login`, request).pipe(tap((user) => this.start(user)));
   }
 
-  /** The new account is signed in straight away. */
   register(request: RegisterRequest): Observable<AuthUser> {
-    return this.http
-      .post<AuthUser>(`${this.url}/register`, request)
-      .pipe(tap((user) => this.start(user, request.password)));
+    return this.http.post<AuthUser>(`${this.url}/register`, request).pipe(tap((user) => this.start(user)));
   }
 
   logout(): void {
     this.session.set(null);
+    localStorage.removeItem(STORAGE_KEY);
   }
 
-  private start(user: AuthUser, password: string): void {
-    this.session.set({ user, authorization: basicAuth(user.email, password) });
+  private start(user: AuthUser): void {
+    const session: Session = { user, accessToken: user.accessToken };
+    this.session.set(session);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  }
+
+  private restoreSession(): Session | null {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const session = JSON.parse(raw) as Session;
+      if (!session?.user?.userId || !session.accessToken || tokenExpired(session.accessToken)) {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }
+      return session;
+    } catch {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
   }
 }
 
-/** btoa only accepts Latin-1, so passwords such as "pâté" are converted to UTF-8 bytes first. */
-function basicAuth(email: string, password: string): string {
-  const bytes = new TextEncoder().encode(`${email}:${password}`);
-  return `Basic ${btoa(String.fromCharCode(...bytes))}`;
+function tokenExpired(token: string): boolean {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(payload)) as { exp?: number };
+    return !claims.exp || claims.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
 }

@@ -1,0 +1,72 @@
+<main class="records-page">
+  <a routerLink="/dashboard" class="back-link">← Back to dashboard</a>
+  <header><p class="eyebrow">YOUR FINANCIAL INFORMATION</p><h1>Manage your finances</h1><p>Update your balances, income sources and regular expenses whenever something changes.</p></header>
+  @if (loading) { <p class="notice">Loading your saved financial information…</p> }
+  @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+  @if (success) { <p class="notice success" role="status">{{ success }}</p> }
+
+  <section class="record-section">
+    <h2>Bank accounts</h2>
+    @for (account of store.bankAccounts.items(); track account.id) {
+      <article class="record-card">
+        @if (editingAccountId === account.id) {
+          <div class="edit-grid">
+            <label>Account name<input name="accountName" [(ngModel)]="accountDraft.accountName" required /></label>
+            <label>Institution<input name="institutionName" [(ngModel)]="accountDraft.institutionName" required /></label>
+            <label>Account type<select name="accountType" [(ngModel)]="accountDraft.accountType">@for (type of accountTypes; track type) { <option [ngValue]="type">{{ type }}</option> }</select></label>
+            <label>Current balance<input name="currentBalance" type="number" min="0" step="0.01" [(ngModel)]="accountDraft.currentBalance" required /></label>
+            <label>Currency<input name="accountCurrency" maxlength="3" [(ngModel)]="accountDraft.currency" required /></label>
+          </div>
+          <div class="actions"><button type="button" (click)="saveAccount()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button><button type="button" class="secondary" (click)="closeEditors()">Cancel</button></div>
+        } @else {
+          <div><h3>{{ account.accountName }}</h3><p>{{ account.institutionName }} · {{ account.accountType }}</p><strong>{{ account.currentBalance | currency:account.currency }}</strong></div><button type="button" class="secondary" (click)="editAccount(account)">Edit</button>
+        }
+      </article>
+    } @empty { <p>No bank accounts added yet.</p> }
+  </section>
+
+  <section class="record-section">
+    <h2>Funding sources</h2>
+    @for (source of store.fundingSources.items(); track source.id) {
+      <article class="record-card">
+        @if (editingFundingId === source.id) {
+          <div class="edit-grid">
+            <label>Source type<select name="sourceType" [(ngModel)]="fundingDraft.sourceType">@for (type of fundingTypes; track type) { <option [ngValue]="type">{{ type }}</option> }</select></label>
+            <label>Description<input name="fundingDescription" [(ngModel)]="fundingDraft.description" /></label>
+            <label>Amount<input name="fundingAmount" type="number" min="0" step="0.01" [(ngModel)]="fundingDraft.estimatedAmount" /></label>
+            <label>Currency<input name="fundingCurrency" maxlength="3" [(ngModel)]="fundingDraft.currency" /></label>
+            <label>Frequency<select name="fundingFrequency" [(ngModel)]="fundingDraft.frequency"><option [ngValue]="null">Not specified</option>@for (frequency of fundingFrequencies; track frequency) { <option [ngValue]="frequency">{{ frequency }}</option> }</select></label>
+            <label>Next expected date <span class="muted">(optional)</span><input name="nextExpectedDate" type="date" [(ngModel)]="fundingDraft.nextExpectedDate" /></label>
+            <label class="check"><input name="isRecurring" type="checkbox" [(ngModel)]="fundingDraft.isRecurring" /> Recurring source</label>
+          </div>
+          <div class="actions"><button type="button" (click)="saveFunding()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button><button type="button" class="secondary" (click)="closeEditors()">Cancel</button></div>
+        } @else {
+          <div><h3>{{ source.description || source.sourceType }}</h3><p>{{ source.sourceType }} · {{ source.frequency || 'No frequency set' }}</p><strong>{{ source.estimatedAmount === null ? 'Amount not provided' : (source.estimatedAmount | currency:source.currency) }}</strong><p>Next expected: {{ source.nextExpectedDate || 'Not specified' }}</p></div><button type="button" class="secondary" (click)="editFunding(source)">Edit</button>
+        }
+      </article>
+    } @empty { <p>No funding sources added yet.</p> }
+  </section>
+
+  <section class="record-section">
+    <h2>Recurring expenses</h2>
+    @for (expense of store.recurringExpenses.items(); track expense.id) {
+      <article class="record-card">
+        @if (editingExpenseId === expense.id) {
+          <div class="edit-grid">
+            <label>Expense name<input name="expenseName" [(ngModel)]="expenseDraft.expenseName" required /></label>
+            <label>Category<select name="expenseCategory" [(ngModel)]="expenseDraft.category">@for (category of expenseCategories; track category) { <option [ngValue]="category">{{ category }}</option> }</select></label>
+            <label>Amount<input name="expenseAmount" type="number" min="0.01" step="0.01" [(ngModel)]="expenseDraft.amount" required /></label>
+            <label>Frequency<select name="expenseFrequency" [(ngModel)]="expenseDraft.frequency">@for (frequency of expenseFrequencies; track frequency) { <option [ngValue]="frequency">{{ frequency }}</option> }</select></label>
+            <label>Next due date<input name="expenseNextDueDate" type="date" [(ngModel)]="expenseDraft.nextDueDate" /></label>
+            <label>Expense type<select name="expenseType" [(ngModel)]="expenseDraft.expenseType">@for (type of expenseTypes; track type) { <option [ngValue]="type">{{ type }}</option> }</select></label>
+            <label>Currency<input name="expenseCurrency" maxlength="3" [(ngModel)]="expenseDraft.currency" /></label>
+          </div>
+          <div class="actions"><button type="button" (click)="saveExpense()" [disabled]="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button><button type="button" class="secondary" (click)="closeEditors()">Cancel</button></div>
+        } @else {
+          <div><h3>{{ expense.expenseName }}</h3><p>{{ expense.category }} · {{ expense.expenseType }} · {{ expense.frequency }}</p><strong>{{ expense.amount | currency:expense.currency }}</strong><p>Next due: {{ expense.nextDueDate || 'Not specified' }}</p></div><button type="button" class="secondary" (click)="editExpense(expense)">Edit</button>
+        }
+      </article>
+    } @empty { <p>No recurring expenses added yet.</p> }
+  </section>
+  <p class="footnote">Changes are saved to your PocketIQ account. Only your own records can be edited.</p>
+</main>

@@ -60,6 +60,7 @@
           label="Can you use this money now?"
           [control]="form.controls.available"
           [choices]="availability"
+          [optional]="option().availabilityOptional ?? false"
         />
       }
 

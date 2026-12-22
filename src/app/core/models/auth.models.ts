@@ -15,4 +15,5 @@ export interface AuthUser {
   lastName: string;
   email: string;
   message: string;
+  accessToken: string;
 }

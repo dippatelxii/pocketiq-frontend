@@ -37,6 +37,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
   },
   {
+    path: 'receipts',
+    title: 'Receipt Scanner | PocketIQ',
+    canActivate: [authGuard, onboardingCompletedGuard],
+    loadComponent: () => import('./features/receipts/receipts').then((m) => m.Receipts),
+  },
+  {
+    path: 'financial-records',
+    title: 'Manage finances | PocketIQ',
+    canActivate: [authGuard, onboardingCompletedGuard],
+    loadComponent: () => import('./features/financial-records/financial-records').then((m) => m.FinancialRecords),
+  },
+   {
+  path: 'scenarios',
+  title: 'What-If Simulator | PocketIQ',
+  canActivate: [authGuard, onboardingCompletedGuard],
+  loadComponent: () =>
+    import('./features/scenarios/scenarios').then((m) => m.Scenarios),
+},
+  {
     path: 'insights',
     loadComponent: () =>
     import('./features/insights/insights').then((m) => m.Insights),
@@ -54,4 +73,6 @@ export const routes: Routes = [
   },
   // Not '', because the router does not follow one redirect with another
   { path: '**', redirectTo: 'dashboard' },
+
+ 
 ];

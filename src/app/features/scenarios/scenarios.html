@@ -1,0 +1,153 @@
+<main class="scenario-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PLAN BEFORE YOU SPEND</p>
+      <h1>What-If Simulator</h1>
+      <p class="subtitle">Understand the impact of a financial change before it happens.</p>
+    </div>
+    <span class="privacy-note">Hypothetical only · Your financial records won't be changed</span>
+  </header>
+
+  <section class="scenario-layout">
+    <form class="panel scenario-form" (ngSubmit)="runSimulation()">
+      <p class="section-kicker">01 · DEFINE THE CHANGE</p>
+      <h2>What happened?</h2>
+      <p class="muted">Start with the unexpected expense. PocketIQ will combine it with your existing financial profile.</p>
+      <label>Scenario name<input name="title" [(ngModel)]="title" maxlength="100" required /></label>
+      <label>Additional amount ({{ currency }})<input name="amount" type="number" min="0.01" step="0.01" [(ngModel)]="amount" required /></label>
+      <label>Payment deadline<input name="dueDate" type="date" [(ngModel)]="dueDate" required /></label>
+      <label>Minimum balance you want to protect<input name="protectedReserve" type="number" min="0" step="0.01" [(ngModel)]="protectedReserve" required /><small>We will flag plans that fall below this amount.</small></label>
+      <label>Currency<select name="currency" [(ngModel)]="currency"><option value="CAD">CAD · Canadian dollar</option><option value="INR">INR · Indian rupee</option><option value="USD">USD · US dollar</option></select></label>
+      <div class="account-selection">
+        <strong>Exclude restricted or unavailable accounts</strong>
+        <small>For example, exclude a GIC if the funds cannot be used for this payment. We cannot infer account accessibility from its name.</small>
+        <p *ngIf="contextLoading">Loading your accounts…</p>
+        <label class="account-option" *ngFor="let account of accounts">
+          <input type="checkbox" [checked]="excludedAccountIds.includes(account.id)" (change)="toggleExcludedAccount(account.id, $any($event.target).checked)" />
+          <span>{{ account.accountName }} · {{ account.institutionName }} <small>{{ account.balance | currency:account.currency }}</small></span>
+        </label>
+        <p *ngIf="!contextLoading && !accounts.length">No accounts have been recorded yet.</p>
+      </div>
+      <button class="primary-button" type="submit" [disabled]="loading">{{ loading ? 'Analysing your finances…' : 'Analyse financial impact →' }}</button>
+      <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+    </form>
+
+    <section class="panel how-panel">
+      <p class="section-kicker">HOW POCKETIQ ANALYSES IT</p>
+      <h2>More than subtracting an expense</h2>
+      <div class="method-step"><span>1</span><div><strong>Build your cash-flow timeline</strong><p>Uses account balances, dated funding, recurring expenses and unpaid commitments.</p></div></div>
+      <div class="method-step"><span>2</span><div><strong>Find pressure points</strong><p>Checks the lowest projected balance, payment dates and your protected reserve.</p></div></div>
+      <div class="method-step"><span>3</span><div><strong>Compare adjustment plans</strong><p>Shows the current budget beside cautious alternatives using only expenses marked variable.</p></div></div>
+      <div class="notice">Income without a reliable expected date is not treated as guaranteed cash. Accounts in other currencies are never silently converted.</div>
+    </section>
+  </section>
+
+  <section class="results" *ngIf="result as data" aria-live="polite">
+    <div class="results-heading">
+      <div>
+        <p class="section-kicker">02 · YOUR RESULTS</p>
+        <h2>{{ data.title }}</h2>
+        <p class="muted">Projection: {{ data.projectionStart | date:'mediumDate' }} – {{ data.projectionEnd | date:'mediumDate' }}</p>
+      </div>
+      <div class="starting-balance">
+        <small>Accessible starting balance used</small>
+        <strong>{{ data.startingAccessibleBalance | currency:data.currency }}</strong>
+        <small>Protected reserve: {{ data.protectedReserve | currency:data.currency }}</small>
+      </div>
+    </div>
+
+    <div class="warning-list" *ngIf="data.dataWarnings?.length">
+      <strong><span aria-hidden="true">⚠</span> Things to verify</strong>
+      <ul><li *ngFor="let warning of data.dataWarnings">{{ warning }}</li></ul>
+    </div>
+
+    <div class="result-summary" *ngIf="data.plans?.length">
+      <div class="summary-copy">
+        <span class="summary-label">WHAT THE PROJECTION SAYS</span>
+        <h3>{{ data.plans[0].avoidsNegativeBalance ? 'The projected balance stays positive' : 'A future funding gap is projected' }}</h3>
+        <p class="muted">A concise explanation of the selected plan, with the detailed calculation available below.</p>
+      </div>
+      <div class="summary-number" [class.negative-number]="data.plans[0].lowestProjectedBalance < 0">
+        <small>Lowest projected balance · Current budget</small>
+        <strong>{{ data.plans[0].lowestProjectedBalance | currency:data.currency }}</strong>
+        <span>{{ data.plans[0].avoidsNegativeBalance ? 'No negative balance projected' : 'Additional confirmed funding or a payment arrangement is needed' }}</span>
+      </div>
+    </div>
+
+    <div class="plan-section-heading">
+      <div><p class="section-kicker">03 · COMPARE PLANS</p><h2>Which adjustment changes the outcome?</h2></div>
+      <p class="muted">Select a plan to inspect its cash-flow timeline.</p>
+    </div>
+    <div class="plan-grid">
+      <button type="button" class="plan-card" *ngFor="let plan of data.plans; trackBy: trackPlan" [class.selected]="selectedPlanId === plan.id" (click)="selectedPlanId = plan.id">
+        <span class="plan-name">{{ plan.name }}</span>
+        <span class="plan-savings">{{ plan.variableExpenseReductionPercent }}% variable-expense adjustment</span>
+        <strong [class.negative-number]="plan.lowestProjectedBalance < 0">{{ plan.lowestProjectedBalance | currency:data.currency }}</strong>
+        <small>Lowest projected balance</small>
+        <span class="plan-status" [class.good]="plan.staysAboveReserve && plan.avoidsNegativeBalance">{{ plan.avoidsNegativeBalance ? (plan.staysAboveReserve ? 'Reserve maintained' : 'Below reserve') : 'Negative balance projected' }}</span>
+        <span class="plan-card-foot">{{ plan.estimatedMonthlySavings | currency:data.currency }} estimated monthly savings</span>
+      </button>
+    </div>
+
+    <ng-container *ngIf="selectedPlan as plan">
+      <section class="panel detail-panel">
+        <div class="detail-heading">
+          <div><p class="section-kicker">04 · SELECTED PLAN</p><h2>{{ plan.name }}</h2><p class="muted">{{ plan.explanation }}</p></div>
+          <span class="status-pill" [class.good]="plan.staysAboveReserve && plan.avoidsNegativeBalance">{{ plan.staysAboveReserve && plan.avoidsNegativeBalance ? 'Within reserve' : 'Needs attention' }}</span>
+        </div>
+        <div class="metric-grid">
+          <div><small>Balance on fee deadline</small><strong>{{ plan.balanceOnDueDate | currency:data.currency }}</strong><small>After the new fee</small></div>
+          <div><small>Lowest projected balance</small><strong [class.negative-number]="plan.lowestProjectedBalance < 0">{{ plan.lowestProjectedBalance | currency:data.currency }}</strong><small>{{ plan.lowestBalanceDate | date:'mediumDate' }}</small></div>
+          <div><small>Balance at projection end</small><strong [class.negative-number]="plan.endingProjectedBalance < 0">{{ plan.endingProjectedBalance | currency:data.currency }}</strong></div>
+          <div><small>Estimated monthly savings</small><strong>{{ plan.estimatedMonthlySavings | currency:data.currency }}</strong><small>From variable expenses only</small></div>
+        </div>
+        <div class="insight-block narrative-block">
+          <h3>What this means</h3>
+          <p *ngFor="let sentence of getPlanNarrative(plan, data)">{{ sentence }}</p>
+        </div>
+        <section class="category-breakdown" *ngIf="plan.variableExpenseReductionPercent > 0 && plan.variableExpenseAdjustments?.length">
+          <div class="category-breakdown-heading">
+            <div>
+              <h3>Where your {{ plan.variableExpenseReductionPercent }}% savings come from</h3>
+              <p class="muted">Monthly estimates based on your recorded variable expenses. Fixed expenses are unchanged.</p>
+            </div>
+            <strong>{{ plan.estimatedMonthlySavings | currency:data.currency }}<small> estimated / month</small></strong>
+          </div>
+          <div class="category-table-wrap">
+            <table class="category-table">
+              <thead><tr><th>Variable expense</th><th>Current / month</th><th>Adjusted / month</th><th>You save / month</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let item of plan.variableExpenseAdjustments">
+                  <td>{{ item.category }}</td>
+                  <td>{{ item.currentMonthlyAmount | currency:data.currency }}</td>
+                  <td>{{ item.adjustedMonthlyAmount | currency:data.currency }}</td>
+                  <td class="category-saving">{{ item.monthlySavings | currency:data.currency }}</td>
+                </tr>
+              </tbody>
+              <tfoot><tr><th>Total</th><th>{{ getAdjustmentTotal(plan, 'currentMonthlyAmount') | currency:data.currency }}</th><th>{{ getAdjustmentTotal(plan, 'adjustedMonthlyAmount') | currency:data.currency }}</th><th class="category-saving">{{ plan.estimatedMonthlySavings | currency:data.currency }}</th></tr></tfoot>
+            </table>
+          </div>
+        </section>
+        <details class="calculation-details" *ngIf="plan.timeline?.length">
+          <summary>
+            <span><strong>See calculation breakdown</strong><small>Review every income and expense included in this projection.</small></span>
+            <span class="details-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="timeline-heading"><div><h3>Projected cash-flow timeline</h3><p class="muted">Every recorded event used in this plan, in date order.</p></div><span>{{ plan.timeline.length }} events</span></div>
+          <div class="timeline-table-wrap">
+            <table class="timeline-table">
+              <thead><tr><th>Date</th><th>Event</th><th>Amount</th><th>Balance after event</th></tr></thead>
+              <tbody><tr *ngFor="let event of plan.timeline">
+                <td>{{ event.date | date:'MMM d, y' }}</td>
+                <td><span class="event-kind" [class.income]="event.kind === 'INCOME'">{{ event.kind }}</span>{{ event.description }}</td>
+                <td [class.positive]="event.amount > 0" [class.negative-number]="event.amount < 0">{{ event.amount | currency:data.currency }}</td>
+                <td [class.negative-number]="event.projectedBalance < 0">{{ event.projectedBalance | currency:data.currency }}</td>
+              </tr></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    </ng-container>
+    <p class="disclaimer">Projections are estimates based on the dates and amounts currently recorded. Verify account accessibility, future income and missing funding dates before making a payment decision. PocketIQ does not move money or change your financial records.</p>
+  </section>
+</main>
