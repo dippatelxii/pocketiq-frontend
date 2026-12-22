@@ -2,52 +2,42 @@
 
   <!-- Dashboard Header -->
   <header class="dashboard-header">
-    <div>
+    <div class="dashboard-heading">
       <p class="eyebrow">YOUR FINANCIAL OVERVIEW</p>
       <nav class="header-tabs" aria-label="Primary sections">
         <h1 class="active-tab-heading">
-          <a
-            routerLink="/dashboard"
-            routerLinkActive="active"
-            class="tab-link"
-          >
-            Dashboard
-          </a>
+          <a routerLink="/dashboard" routerLinkActive="active" class="tab-link">Dashboard</a>
         </h1>
-        <a routerLink="/insights" routerLinkActive="active" class="tab-link">
-          Insights
-        </a>
-        <a routerLink="/news" routerLinkActive="active" class="tab-link">
-          News
-        </a>
+        <a routerLink="/insights" routerLinkActive="active" class="tab-link">Insights</a>
+        <a routerLink="/statements" routerLinkActive="active" class="tab-link">Statements</a>
       </nav>
-      <p class="subtitle">
-        Here's where your money stands today.
-      </p>
+      <p class="subtitle">Here's where your money stands today.</p>
     </div>
 
-    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-      
-      <button
-        #headerUploadBtn
-        type="button"
-        class="scenario-button"
-        (mouseenter)="headerUploadBtn.style.background = '#eef3ee'; headerUploadBtn.style.boxShadow = 'inset 0 0 0 1px #1e3c2e'"
-        (mouseleave)="headerUploadBtn.style.background = '#ffffff'; headerUploadBtn.style.boxShadow = 'inset 0 0 0 1px #cdd6ce'"
-        (click)="bankDropdown.style.display = 'none'; bankDropdown.dataset['filter'] = '0'; uploadDialog.showModal()"
-        style="height: auto; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: #ffffff; color: #1e3c2e; border: none; box-shadow: inset 0 0 0 1px #cdd6ce; font-family: inherit; font-size: inherit; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, box-shadow 0.15s ease;"
-      >
-        Upload Statement
+    <div class="header-actions">
+      <details class="profile-menu">
+        <summary aria-label="Open profile menu" title="Profile">
+          <span class="profile-avatar" aria-hidden="true">👤</span>
+        </summary>
+        <div class="profile-dropdown">
+          <div class="profile-menu-heading">Your account</div>
+          <a routerLink="/financial-records">Manage finances <span>→</span></a>
+          <a routerLink="/statements">Bank statements <span>→</span></a>
+          <button type="button" class="profile-logout" (click)="logout()">Log out <span>↗</span></button>
+        </div>
+      </details>
 
-      </button>
-
-      <a routerLink="/receipts" class="scenario-button">Scan receipt <span>→</span></a>
-      <a routerLink="/financial-records" class="scenario-button">Manage finances <span>→</span></a>
-
-      <a routerLink="/scenarios" class="scenario-button">
-       Explore What-If Scenarios <span>→</span>
-      </a>
-    </div>  
+      <div class="primary-actions">
+        <a routerLink="/receipts" class="scenario-button">Scan receipt <span>→</span></a>
+        <button
+          #headerUploadBtn
+          type="button"
+          class="upload-action"
+          (click)="bankDropdown.style.display = 'none'; bankDropdown.dataset['filter'] = '0'; uploadDialog.showModal()"
+        >Upload Statement</button>
+        <a routerLink="/scenarios" class="scenario-button">Explore What-If Scenarios <span>→</span></a>
+      </div>
+    </div>
   </header>
 
   <!-- Upload Statement Modal -->

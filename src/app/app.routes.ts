@@ -12,7 +12,7 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'insights', component: Insights },
   { path: 'insights', component: Insights },
-  { path: 'news', component: News },
+  //{ path: 'news', component: News },
 
   {
     path: 'login',
@@ -35,6 +35,12 @@ export const routes: Routes = [
     title: 'Dashboard | PocketIQ',
     canActivate: [authGuard, onboardingCompletedGuard],
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
+    path: 'statements',
+    title: 'Bank statements | PocketIQ',
+    canActivate: [authGuard, onboardingCompletedGuard],
+    loadComponent: () => import('./features/statements/statements').then((m) => m.Statements),
   },
   {
     path: 'receipts',

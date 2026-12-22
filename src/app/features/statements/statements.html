@@ -1,0 +1,98 @@
+<main class="statements-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">YOUR FINANCIAL RECORDS</p>
+      <h1>Bank statements</h1>
+      <p class="subtitle">A consolidated view of activity across your uploaded bank statements.</p>
+    </div>
+    <a class="back-link" href="/dashboard">← Back to dashboard</a>
+  </header>
+
+  <p class="state" *ngIf="loading">Loading your statements…</p>
+  <div class="error" *ngIf="error">{{ error }} <button type="button" (click)="load()">Retry</button></div>
+
+  <ng-container *ngIf="!loading && !error">
+    <section class="report-section" *ngIf="hasReportData; else noReport">
+      <div class="section-heading">
+        <div><p class="eyebrow">ALL UPLOADED BANKS</p><h2>Combined financial report</h2><p>One overview of the transactions extracted from your statements.</p></div>
+        <span class="period-chip">{{ periodLabel }}</span>
+      </div>
+
+      <div class="report-grid">
+        <article class="report-card primary"><span>Net cash flow</span><strong>{{ reportNetFlow | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong><small>Deposits minus withdrawals</small></article>
+        <article class="report-card"><span>Total deposits</span><strong>{{ reportDeposits | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong><small>Across {{ bankCount }} bank(s)</small></article>
+        <article class="report-card"><span>Total withdrawals</span><strong>{{ reportWithdrawals | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong><small>Recorded spending and transfers</small></article>
+        <article class="report-card"><span>Transactions reviewed</span><strong>{{ transactionCount }}</strong><small>{{ statements.length }} statements · {{ totalSpendDays }} spending days</small></article>
+      </div>
+
+      <div class="report-lower-grid">
+        <article class="insight-panel">
+          <p class="panel-kicker">CASH FLOW SNAPSHOT</p>
+          <h3>Money in vs. money out</h3>
+          <div class="flow-row"><span>Deposits</span><strong class="credit">{{ reportDeposits | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div>
+          <div class="flow-track"><span class="deposit-bar" [style.width.%]="reportDeposits + reportWithdrawals > 0 ? reportDeposits / (reportDeposits + reportWithdrawals) * 100 : 0"></span></div>
+          <div class="flow-row"><span>Withdrawals</span><strong class="debit">{{ reportWithdrawals | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div>
+          <div class="flow-track"><span class="withdrawal-bar" [style.width.%]="reportDeposits + reportWithdrawals > 0 ? reportWithdrawals / (reportDeposits + reportWithdrawals) * 100 : 0"></span></div>
+          <p class="insight-note">{{ reportNetFlow >= 0 ? 'Your recorded deposits are higher than your withdrawals over the imported statement activity.' : 'Your recorded withdrawals are higher than deposits over the imported statement activity.' }}</p>
+        </article>
+        <article class="insight-panel highlight-panel">
+          <p class="panel-kicker">LARGEST RECORDED OUTFLOW</p>
+          <ng-container *ngIf="largestExpense as expense; else noExpense">
+            <h3>{{ expense.amount | currency:'CAD':'symbol-narrow':'1.2-2' }}</h3>
+            <p class="expense-description">{{ expense.description }}</p>
+            <span class="bank-tag">{{ expense.bankCode }}</span>
+          </ng-container>
+          <ng-template #noExpense><h3>No withdrawals found</h3><p class="insight-note">There are no recorded outgoing transactions in the imported statements.</p></ng-template>
+        </article>
+      </div>
+      <p class="data-note">This report combines the transaction rows currently stored for each uploaded statement. If statement date ranges overlap, the same real-world transaction may appear more than once. Closing-balance summary rows are excluded from activity totals.</p>
+    </section>
+
+    <ng-template #noReport>
+      <section class="empty-report"><h2>No combined report yet</h2><p>Upload bank statements to see your consolidated financial overview here.</p></section>
+    </ng-template>
+
+    <section class="comparison-section" *ngIf="bankComparisons.length">
+      <div class="section-heading"><div><p class="eyebrow">BANK-BY-BANK VIEW</p><h2>Bank comparison</h2><p>Compare deposits, withdrawals and net cash flow across the banks represented in your uploads.</p></div></div>
+      <div class="comparison-table-wrap">
+        <table class="comparison-table">
+          <thead><tr><th>Bank</th><th>Statements</th><th>Transactions</th><th>Deposits</th><th>Withdrawals</th><th>Net cash flow</th><th>Latest closing balance</th></tr></thead>
+          <tbody><tr *ngFor="let bank of bankComparisons">
+            <td><strong class="bank-name">{{ bank.bankCode }}</strong><div class="share-track"><span [style.width.%]="bank.spendShare"></span></div><small>{{ bank.spendShare | number:'1.0-1' }}% of recorded withdrawals</small></td>
+            <td>{{ bank.statementCount }}</td><td>{{ bank.transactionCount }}</td>
+            <td class="credit">{{ bank.deposits | currency:'CAD':'symbol-narrow':'1.2-2' }}</td>
+            <td class="debit">{{ bank.withdrawals | currency:'CAD':'symbol-narrow':'1.2-2' }}</td>
+            <td [class.credit]="bank.netFlow >= 0" [class.debit]="bank.netFlow < 0">{{ bank.netFlow | currency:'CAD':'symbol-narrow':'1.2-2' }}</td>
+            <td>{{ bank.latestClosingBalance | currency:'CAD':'symbol-narrow':'1.2-2' }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+      <div class="bank-bars"><div class="bank-bar-row" *ngFor="let bank of bankComparisons"><span>{{ bank.bankCode }}</span><div class="bar-track"><span [style.width.%]="bank.withdrawals / maxBankSpend * 100"></span></div><strong>{{ bank.withdrawals | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div></div>
+    </section>
+
+    <details class="history-panel" [open]="historyExpanded" (toggle)="historyExpanded = $any($event.target).open">
+      <summary class="history-summary"><span><strong>Individual statement history</strong><small>Expand a statement to inspect its extracted transactions and parser notes.</small></span><span class="history-count">{{ statements.length }} statements · {{ transactionCount }} transactions</span></summary>
+      <div class="history-content">
+        <div class="panel-heading"><div><h2>Statement history</h2><p>Open a statement to inspect its transaction rows.</p></div><input type="search" placeholder="Search bank, status or ID" [(ngModel)]="search" /></div>
+        <p class="state" *ngIf="filteredStatements.length === 0">No statements match your search.</p>
+        <article class="statement-card" *ngFor="let s of filteredStatements">
+          <button class="statement-summary" type="button" (click)="toggle(s.id)" [attr.aria-expanded]="expanded.has(s.id)">
+            <span class="bank-mark">{{ s.bankCode }}</span>
+            <span class="statement-main"><strong>{{ s.bankCode }} statement #{{ s.id }}</strong><small>Uploaded {{ s.uploadedAt | date:'medium' }} · {{ s.transactionCount }} transactions</small></span>
+            <span class="statement-status" [class.partial]="s.parseStatus === 'PARTIAL_SUCCESS'">{{ s.parseStatus }}</span>
+            <span class="statement-balance">{{ s.closingBalance | currency:'CAD':'symbol-narrow':'1.2-2' }}</span>
+            <span class="chevron">{{ expanded.has(s.id) ? '−' : '+' }}</span>
+          </button>
+          <div class="statement-details" *ngIf="expanded.has(s.id)">
+            <div class="metrics"><div><small>Opening balance</small><strong>{{ s.openingBalance | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div><div><small>Deposits</small><strong>{{ s.totalDeposits | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div><div><small>Withdrawals</small><strong>{{ s.totalWithdrawals | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div><div><small>Closing balance</small><strong>{{ s.closingBalance | currency:'CAD':'symbol-narrow':'1.2-2' }}</strong></div></div>
+            <p class="warning" *ngIf="s.skippedActivityRows > 0 || s.warnings">Parser note: {{ s.skippedActivityRows }} transaction row(s) skipped. <span *ngIf="s.warnings">{{ s.warnings }}</span></p>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Withdrawals</th><th>Deposits</th><th>Balance</th></tr></thead><tbody>
+              <tr *ngFor="let tx of s.transactions"><td>{{ tx.date || '—' }}</td><td>{{ tx.description || '—' }}</td><td class="debit">{{ tx.withdrawals ? (tx.withdrawals | currency:'CAD':'symbol-narrow':'1.2-2') : '—' }}</td><td class="credit">{{ tx.deposits ? (tx.deposits | currency:'CAD':'symbol-narrow':'1.2-2') : '—' }}</td><td>{{ tx.balance | currency:'CAD':'symbol-narrow':'1.2-2' }}</td></tr>
+              <tr *ngIf="s.transactions.length === 0"><td colspan="5" class="empty">No transaction rows were extracted for this statement.</td></tr>
+            </tbody></table></div>
+          </div>
+        </article>
+      </div>
+    </details>
+  </ng-container>
+</main>
