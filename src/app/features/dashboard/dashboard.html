@@ -11,10 +11,291 @@
       </p>
     </div>
 
-    <a routerLink="/scenarios" class="scenario-button">
-      Explore What-If Scenarios <span>→</span>
-    </a>
+    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+      
+      <button
+        #headerUploadBtn
+        type="button"
+        class="scenario-button"
+        (mouseenter)="headerUploadBtn.style.background = '#eef3ee'; headerUploadBtn.style.boxShadow = 'inset 0 0 0 1px #1e3c2e'"
+        (mouseleave)="headerUploadBtn.style.background = '#ffffff'; headerUploadBtn.style.boxShadow = 'inset 0 0 0 1px #cdd6ce'"
+        (click)="bankDropdown.style.display = 'none'; bankDropdown.dataset['filter'] = '0'; uploadDialog.showModal()"
+        style="height: auto; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; background: #ffffff; color: #1e3c2e; border: none; box-shadow: inset 0 0 0 1px #cdd6ce; font-family: inherit; font-size: inherit; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, box-shadow 0.15s ease;"
+      >
+        Upload Statement
+      </button>
+
+      <a routerLink="/scenarios" class="scenario-button">
+       Explore What-If Scenarios <span>→</span>
+      </a>
+    </div>  
   </header>
+
+  <!-- Upload Statement Modal -->
+  <dialog
+    #uploadDialog
+    aria-labelledby="upload-statement-title"
+    (click)="bankDropdown.style.display = 'none'; uploadDialog.close()"
+    style="padding: 0; border: 1px solid #dce2dc; border-radius: 16px; width: min(92vw, 460px); box-shadow: 0 20px 48px rgba(30, 60, 46, 0.18); background: #ffffff; overflow: visible; color: #1d2b23;"
+  >
+    <form method="dialog" ngNoForm (click)="$event.stopPropagation()" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; font-family: inherit;">
+
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 1px solid #edf0eb; padding-bottom: 0.9rem;">
+        <div>
+          <h3 id="upload-statement-title" style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #1d2b23;">Upload Statement</h3>
+          <p style="margin: 0.25rem 0 0; font-size: 0.875rem; color: #66736b;">Select your bank and attach a PDF statement.</p>
+        </div>
+        <button
+          #modalCloseBtn
+          type="button"
+          aria-label="Close"
+          (mouseenter)="modalCloseBtn.style.background = '#eef3ee'; modalCloseBtn.style.color = '#1e3c2e'"
+          (mouseleave)="modalCloseBtn.style.background = 'transparent'; modalCloseBtn.style.color = '#66736b'"
+          (click)="statementFile.value = ''; bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'; uploadDialog.close()"
+          style="background: transparent; border: none; border-radius: 8px; font-size: 1.45rem; line-height: 1; color: #66736b; cursor: pointer; padding: 0.15rem 0.4rem;"
+        >
+          ×
+        </button>
+      </div>
+
+      <!-- 1. Bank dropdown filter (themed to match dashboard; label reads only "Bank:") -->
+      <div style="position: relative; display: flex; flex-direction: column; gap: 0.45rem;">
+        <label for="bank-filter" style="font-size: 0.9rem; font-weight: 600; color: #1d2b23;">Bank:</label>
+
+        <div style="position: relative; display: flex; align-items: center;">
+          <input
+            #bankInput
+            id="bank-filter"
+            name="bank"
+            type="text"
+            required
+            autocomplete="off"
+            placeholder="Search or select a bank..."
+            pattern="Bank of Montreal \(BMO\)|CIBC|Desjardins|EQ Bank|National Bank of Canada|RBC \(Royal Bank of Canada\)|Scotiabank|Simplii Financial|Tangerine|TD Canada Trust"
+            title="Please select one of the listed Canadian banks."
+            aria-autocomplete="list"
+            [attr.aria-expanded]="bankDropdown.style.display === 'flex'"
+            aria-controls="bank-dropdown-panel"
+            (focus)="bankDropdown.style.display = 'flex'; bankInput.style.borderColor = '#1e3c2e'; bankInput.style.boxShadow = '0 0 0 3px rgba(30, 60, 46, 0.12)'"
+            (blur)="bankDropdown.style.display = 'none'; bankInput.style.borderColor = '#d4dcd4'; bankInput.style.boxShadow = 'none'"
+            (input)="bankDropdown.style.display = 'flex'; bankDropdown.dataset['filter'] = '1'"
+            style="width: 100%; box-sizing: border-box; padding: 0.7rem 3.8rem 0.7rem 0.85rem; border: 1px solid #d4dcd4; border-radius: 10px; font-family: inherit; font-size: 0.94rem; color: #1d2b23; background: #ffffff; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease;"
+          />
+
+          <button
+            *ngIf="bankInput.value"
+            type="button"
+            aria-label="Clear bank"
+            (mousedown)="$event.preventDefault(); bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'flex'; bankInput.focus()"
+            style="position: absolute; right: 2rem; background: transparent; border: none; color: #66736b; font-size: 1.15rem; line-height: 1; padding: 0.2rem 0.35rem; cursor: pointer;"
+          >
+            ×
+          </button>
+
+          <button
+            type="button"
+            aria-label="Toggle bank list"
+            (mousedown)="$event.preventDefault(); bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = bankDropdown.style.display === 'flex' ? 'none' : 'flex'; bankInput.focus()"
+            style="position: absolute; right: 0.55rem; background: transparent; border: none; color: #1e3c2e; font-size: 0.95rem; line-height: 1; padding: 0.25rem 0.35rem; cursor: pointer;"
+          >
+            ▾
+          </button>
+        </div>
+
+        <div
+          #bankDropdown
+          id="bank-dropdown-panel"
+          role="listbox"
+          (mousedown)="$event.preventDefault()"
+          style="display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20; flex-direction: column; gap: 2px; max-height: 220px; overflow-y: auto; padding: 6px; background: #ffffff; border: 1px solid #d4dcd4; border-radius: 12px; box-shadow: 0 12px 28px rgba(30, 60, 46, 0.14); box-sizing: border-box;"
+        >
+          <button #b0 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'bank of montreal (bmo)'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Bank of Montreal (BMO)' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Bank of Montreal (BMO)' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Bank of Montreal (BMO)' ? '600' : '400'"
+            (mouseenter)="b0.style.background = '#eef3ee'; b0.style.color = '#1e3c2e'"
+            (mouseleave)="b0.style.background = bankInput.value === 'Bank of Montreal (BMO)' ? '#e3ece4' : 'transparent'; b0.style.color = bankInput.value === 'Bank of Montreal (BMO)' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Bank of Montreal (BMO)'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Bank of Montreal (BMO)</span><span *ngIf="bankInput.value === 'Bank of Montreal (BMO)'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b1 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'cibc'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'CIBC' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'CIBC' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'CIBC' ? '600' : '400'"
+            (mouseenter)="b1.style.background = '#eef3ee'; b1.style.color = '#1e3c2e'"
+            (mouseleave)="b1.style.background = bankInput.value === 'CIBC' ? '#e3ece4' : 'transparent'; b1.style.color = bankInput.value === 'CIBC' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'CIBC'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>CIBC</span><span *ngIf="bankInput.value === 'CIBC'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b2 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'desjardins'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Desjardins' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Desjardins' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Desjardins' ? '600' : '400'"
+            (mouseenter)="b2.style.background = '#eef3ee'; b2.style.color = '#1e3c2e'"
+            (mouseleave)="b2.style.background = bankInput.value === 'Desjardins' ? '#e3ece4' : 'transparent'; b2.style.color = bankInput.value === 'Desjardins' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Desjardins'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Desjardins</span><span *ngIf="bankInput.value === 'Desjardins'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b3 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'eq bank'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'EQ Bank' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'EQ Bank' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'EQ Bank' ? '600' : '400'"
+            (mouseenter)="b3.style.background = '#eef3ee'; b3.style.color = '#1e3c2e'"
+            (mouseleave)="b3.style.background = bankInput.value === 'EQ Bank' ? '#e3ece4' : 'transparent'; b3.style.color = bankInput.value === 'EQ Bank' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'EQ Bank'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>EQ Bank</span><span *ngIf="bankInput.value === 'EQ Bank'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b4 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'national bank of canada'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'National Bank of Canada' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'National Bank of Canada' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'National Bank of Canada' ? '600' : '400'"
+            (mouseenter)="b4.style.background = '#eef3ee'; b4.style.color = '#1e3c2e'"
+            (mouseleave)="b4.style.background = bankInput.value === 'National Bank of Canada' ? '#e3ece4' : 'transparent'; b4.style.color = bankInput.value === 'National Bank of Canada' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'National Bank of Canada'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>National Bank of Canada</span><span *ngIf="bankInput.value === 'National Bank of Canada'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b5 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'rbc (royal bank of canada)'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'RBC (Royal Bank of Canada)' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'RBC (Royal Bank of Canada)' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'RBC (Royal Bank of Canada)' ? '600' : '400'"
+            (mouseenter)="b5.style.background = '#eef3ee'; b5.style.color = '#1e3c2e'"
+            (mouseleave)="b5.style.background = bankInput.value === 'RBC (Royal Bank of Canada)' ? '#e3ece4' : 'transparent'; b5.style.color = bankInput.value === 'RBC (Royal Bank of Canada)' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'RBC (Royal Bank of Canada)'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>RBC (Royal Bank of Canada)</span><span *ngIf="bankInput.value === 'RBC (Royal Bank of Canada)'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b6 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'scotiabank'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Scotiabank' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Scotiabank' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Scotiabank' ? '600' : '400'"
+            (mouseenter)="b6.style.background = '#eef3ee'; b6.style.color = '#1e3c2e'"
+            (mouseleave)="b6.style.background = bankInput.value === 'Scotiabank' ? '#e3ece4' : 'transparent'; b6.style.color = bankInput.value === 'Scotiabank' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Scotiabank'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Scotiabank</span><span *ngIf="bankInput.value === 'Scotiabank'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b7 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'simplii financial'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Simplii Financial' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Simplii Financial' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Simplii Financial' ? '600' : '400'"
+            (mouseenter)="b7.style.background = '#eef3ee'; b7.style.color = '#1e3c2e'"
+            (mouseleave)="b7.style.background = bankInput.value === 'Simplii Financial' ? '#e3ece4' : 'transparent'; b7.style.color = bankInput.value === 'Simplii Financial' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Simplii Financial'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Simplii Financial</span><span *ngIf="bankInput.value === 'Simplii Financial'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b8 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'tangerine'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Tangerine' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Tangerine' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Tangerine' ? '600' : '400'"
+            (mouseenter)="b8.style.background = '#eef3ee'; b8.style.color = '#1e3c2e'"
+            (mouseleave)="b8.style.background = bankInput.value === 'Tangerine' ? '#e3ece4' : 'transparent'; b8.style.color = bankInput.value === 'Tangerine' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Tangerine'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Tangerine</span><span *ngIf="bankInput.value === 'Tangerine'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b9 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'td canada trust'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'TD Canada Trust' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'TD Canada Trust' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'TD Canada Trust' ? '600' : '400'"
+            (mouseenter)="b9.style.background = '#eef3ee'; b9.style.color = '#1e3c2e'"
+            (mouseleave)="b9.style.background = bankInput.value === 'TD Canada Trust' ? '#e3ece4' : 'transparent'; b9.style.color = bankInput.value === 'TD Canada Trust' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'TD Canada Trust'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>TD Canada Trust</span><span *ngIf="bankInput.value === 'TD Canada Trust'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <div
+            [style.display]="bankDropdown.dataset['filter'] === '1' && bankInput.value.trim() && !'bank of montreal (bmo)'.includes(bankInput.value.trim().toLowerCase()) && !'cibc'.includes(bankInput.value.trim().toLowerCase()) && !'desjardins'.includes(bankInput.value.trim().toLowerCase()) && !'eq bank'.includes(bankInput.value.trim().toLowerCase()) && !'national bank of canada'.includes(bankInput.value.trim().toLowerCase()) && !'rbc (royal bank of canada)'.includes(bankInput.value.trim().toLowerCase()) && !'scotiabank'.includes(bankInput.value.trim().toLowerCase()) && !'simplii financial'.includes(bankInput.value.trim().toLowerCase()) && !'tangerine'.includes(bankInput.value.trim().toLowerCase()) && !'td canada trust'.includes(bankInput.value.trim().toLowerCase()) ? 'block' : 'none'"
+            style="padding: 0.65rem 0.75rem; font-size: 0.875rem; color: #66736b; font-style: italic;"
+          >
+            No matching Canadian bank found.
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Add file (click or drag and drop) -->
+      <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+        <div style="position: relative; border: 1.5px dashed #c5cfc5; border-radius: 12px; background: #f5f6f1; padding: 1.25rem 1rem; text-align: center;">
+          <input
+            #statementFile
+            id="statement-file"
+            name="file"
+            type="file"
+            accept=".pdf,application/pdf"
+            required
+            (change)="0"
+            style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;"
+          />
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 0.4rem; pointer-events: none;">
+            <span style="display: inline-block; background: #ffffff; color: #1e3c2e; border: 1px solid #1e3c2e; border-radius: 8px; padding: 0.5rem 1.1rem; font-size: 0.9rem; font-weight: 600;">
+              + Add file
+            </span>
+            <span style="font-size: 0.85rem; color: #526057;">
+              {{ statementFile.files && statementFile.files.length ? statementFile.files.item(0)?.name : 'or drag and drop a PDF statement here' }}
+            </span>
+            <span style="font-size: 0.78rem; color: #7a867e;">PDF only</span>
+          </div>
+        </div>
+
+        <button
+          *ngIf="statementFile.files && statementFile.files.length"
+          type="button"
+          (click)="statementFile.value = ''"
+          style="align-self: flex-end; background: transparent; border: none; color: #9e3a32; font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0;"
+        >
+          Remove file
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; padding-top: 0.25rem;">
+        <button
+          #modalCancelBtn
+          type="button"
+          (mouseenter)="modalCancelBtn.style.background = '#f5f6f1'"
+          (mouseleave)="modalCancelBtn.style.background = '#ffffff'"
+          (click)="statementFile.value = ''; bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'; uploadDialog.close()"
+          style="background: #ffffff; color: #4a574f; border: 1px solid #d4dcd4; border-radius: 10px; padding: 0.65rem 1.2rem; font-family: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;"
+        >
+          Cancel
+        </button>
+        <button
+          #modalSubmitBtn
+          type="submit"
+          (mouseenter)="modalSubmitBtn.style.background = '#162e23'"
+          (mouseleave)="modalSubmitBtn.style.background = '#1e3c2e'"
+          style="background: #1e3c2e; color: #ffffff; border: none; border-radius: 10px; padding: 0.65rem 1.25rem; font-family: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;"
+        >
+          Upload Statement
+        </button>
+      </div>
+
+    </form>
+  </dialog>  
 
   <!-- Loading State -->
   <div *ngIf="loading" class="message">
@@ -318,27 +599,271 @@
       </div>
     </section>
 
-    <!-- What-If Scenario -->
-    <section class="what-if-panel">
+    <!-- Upload Statement Modal -->
+  <dialog
+    #uploadDialog
+    aria-labelledby="upload-statement-title"
+    (click)="$event.target === uploadDialog ? bankDropdown.style.setProperty('display', 'none') : null; $event.target === uploadDialog ? uploadDialog.close() : null"
+    style="padding: 0; border: 1px solid #dce2dc; border-radius: 16px; width: min(92vw, 460px); box-shadow: 0 20px 48px rgba(30, 60, 46, 0.18); background: #ffffff; overflow: visible; color: #1d2b23;"
+  >
+    <form method="dialog" ngNoForm style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; font-family: inherit;">
 
-      <div>
-        <span class="eyebrow">PLAN BEFORE YOU SPEND</span>
-
-        <h2>
-          What if your financial situation changes?
-        </h2>
-
-        <p>
-          Explore different financial decisions, adjust your budget,
-          and understand how they could affect your future balance.
-        </p>
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 1px solid #edf0eb; padding-bottom: 0.9rem;">
+        <div>
+          <h3 id="upload-statement-title" style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #1d2b23;">Upload Statement</h3>
+          <p style="margin: 0.25rem 0 0; font-size: 0.875rem; color: #66736b;">Select your bank and attach a PDF statement.</p>
+        </div>
+        <button
+          #modalCloseBtn
+          type="button"
+          aria-label="Close"
+          (mouseenter)="modalCloseBtn.style.background = '#eef3ee'; modalCloseBtn.style.color = '#1e3c2e'"
+          (mouseleave)="modalCloseBtn.style.background = 'transparent'; modalCloseBtn.style.color = '#66736b'"
+          (click)="statementFile.value = ''; bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'; uploadDialog.close()"
+          style="background: transparent; border: none; border-radius: 8px; font-size: 1.45rem; line-height: 1; color: #66736b; cursor: pointer; padding: 0.15rem 0.4rem;"
+        >
+          ×
+        </button>
       </div>
 
-      <a routerLink="/scenarios" class="what-if-button">
-        Try What-If Simulator →
-      </a>
+      <!-- 1. Bank dropdown filter (themed to match dashboard; label reads only "Bank:") -->
+      <div style="position: relative; display: flex; flex-direction: column; gap: 0.45rem;">
+        <label for="bank-filter" style="font-size: 0.9rem; font-weight: 600; color: #1d2b23;">Bank:</label>
 
-    </section>
+        <div style="position: relative; display: flex; align-items: center;">
+          <input
+            #bankInput
+            id="bank-filter"
+            name="bank"
+            type="text"
+            required
+            autocomplete="off"
+            placeholder="Search or select a bank..."
+            pattern="Bank of Montreal \(BMO\)|CIBC|Desjardins|EQ Bank|National Bank of Canada|RBC \(Royal Bank of Canada\)|Scotiabank|Simplii Financial|Tangerine|TD Canada Trust"
+            title="Please select one of the listed Canadian banks."
+            aria-autocomplete="list"
+            [attr.aria-expanded]="bankDropdown.style.display === 'flex'"
+            aria-controls="bank-dropdown-panel"
+            (focus)="bankDropdown.style.display = 'flex'; bankInput.style.borderColor = '#1e3c2e'; bankInput.style.boxShadow = '0 0 0 3px rgba(30, 60, 46, 0.12)'"
+            (blur)="bankDropdown.style.display = 'none'; bankInput.style.borderColor = '#d4dcd4'; bankInput.style.boxShadow = 'none'"
+            (input)="bankDropdown.style.display = 'flex'; bankDropdown.dataset['filter'] = '1'"
+            style="width: 100%; box-sizing: border-box; padding: 0.7rem 3.8rem 0.7rem 0.85rem; border: 1px solid #d4dcd4; border-radius: 10px; font-family: inherit; font-size: 0.94rem; color: #1d2b23; background: #ffffff; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease;"
+          />
+
+          <button
+            *ngIf="bankInput.value"
+            type="button"
+            aria-label="Clear bank"
+            (mousedown)="$event.preventDefault(); bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'flex'; bankInput.focus()"
+            style="position: absolute; right: 2rem; background: transparent; border: none; color: #66736b; font-size: 1.15rem; line-height: 1; padding: 0.2rem 0.35rem; cursor: pointer;"
+          >
+            ×
+          </button>
+
+          <button
+            type="button"
+            aria-label="Toggle bank list"
+            (mousedown)="$event.preventDefault(); bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = bankDropdown.style.display === 'flex' ? 'none' : 'flex'; bankInput.focus()"
+            style="position: absolute; right: 0.55rem; background: transparent; border: none; color: #1e3c2e; font-size: 0.95rem; line-height: 1; padding: 0.25rem 0.35rem; cursor: pointer;"
+          >
+            ▾
+          </button>
+        </div>
+
+        <div
+          #bankDropdown
+          id="bank-dropdown-panel"
+          role="listbox"
+          (mousedown)="$event.preventDefault()"
+          style="display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20; flex-direction: column; gap: 2px; max-height: 220px; overflow-y: auto; padding: 6px; background: #ffffff; border: 1px solid #d4dcd4; border-radius: 12px; box-shadow: 0 12px 28px rgba(30, 60, 46, 0.14); box-sizing: border-box;"
+        >
+          <button #b0 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'bank of montreal (bmo)'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Bank of Montreal (BMO)' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Bank of Montreal (BMO)' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Bank of Montreal (BMO)' ? '600' : '400'"
+            (mouseenter)="b0.style.background = '#eef3ee'; b0.style.color = '#1e3c2e'"
+            (mouseleave)="b0.style.background = bankInput.value === 'Bank of Montreal (BMO)' ? '#e3ece4' : 'transparent'; b0.style.color = bankInput.value === 'Bank of Montreal (BMO)' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Bank of Montreal (BMO)'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Bank of Montreal (BMO)</span><span *ngIf="bankInput.value === 'Bank of Montreal (BMO)'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b1 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'cibc'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'CIBC' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'CIBC' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'CIBC' ? '600' : '400'"
+            (mouseenter)="b1.style.background = '#eef3ee'; b1.style.color = '#1e3c2e'"
+            (mouseleave)="b1.style.background = bankInput.value === 'CIBC' ? '#e3ece4' : 'transparent'; b1.style.color = bankInput.value === 'CIBC' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'CIBC'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>CIBC</span><span *ngIf="bankInput.value === 'CIBC'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b2 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'desjardins'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Desjardins' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Desjardins' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Desjardins' ? '600' : '400'"
+            (mouseenter)="b2.style.background = '#eef3ee'; b2.style.color = '#1e3c2e'"
+            (mouseleave)="b2.style.background = bankInput.value === 'Desjardins' ? '#e3ece4' : 'transparent'; b2.style.color = bankInput.value === 'Desjardins' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Desjardins'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Desjardins</span><span *ngIf="bankInput.value === 'Desjardins'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b3 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'eq bank'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'EQ Bank' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'EQ Bank' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'EQ Bank' ? '600' : '400'"
+            (mouseenter)="b3.style.background = '#eef3ee'; b3.style.color = '#1e3c2e'"
+            (mouseleave)="b3.style.background = bankInput.value === 'EQ Bank' ? '#e3ece4' : 'transparent'; b3.style.color = bankInput.value === 'EQ Bank' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'EQ Bank'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>EQ Bank</span><span *ngIf="bankInput.value === 'EQ Bank'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b4 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'national bank of canada'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'National Bank of Canada' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'National Bank of Canada' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'National Bank of Canada' ? '600' : '400'"
+            (mouseenter)="b4.style.background = '#eef3ee'; b4.style.color = '#1e3c2e'"
+            (mouseleave)="b4.style.background = bankInput.value === 'National Bank of Canada' ? '#e3ece4' : 'transparent'; b4.style.color = bankInput.value === 'National Bank of Canada' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'National Bank of Canada'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>National Bank of Canada</span><span *ngIf="bankInput.value === 'National Bank of Canada'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b5 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'rbc (royal bank of canada)'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'RBC (Royal Bank of Canada)' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'RBC (Royal Bank of Canada)' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'RBC (Royal Bank of Canada)' ? '600' : '400'"
+            (mouseenter)="b5.style.background = '#eef3ee'; b5.style.color = '#1e3c2e'"
+            (mouseleave)="b5.style.background = bankInput.value === 'RBC (Royal Bank of Canada)' ? '#e3ece4' : 'transparent'; b5.style.color = bankInput.value === 'RBC (Royal Bank of Canada)' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'RBC (Royal Bank of Canada)'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>RBC (Royal Bank of Canada)</span><span *ngIf="bankInput.value === 'RBC (Royal Bank of Canada)'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b6 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'scotiabank'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Scotiabank' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Scotiabank' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Scotiabank' ? '600' : '400'"
+            (mouseenter)="b6.style.background = '#eef3ee'; b6.style.color = '#1e3c2e'"
+            (mouseleave)="b6.style.background = bankInput.value === 'Scotiabank' ? '#e3ece4' : 'transparent'; b6.style.color = bankInput.value === 'Scotiabank' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Scotiabank'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Scotiabank</span><span *ngIf="bankInput.value === 'Scotiabank'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b7 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'simplii financial'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Simplii Financial' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Simplii Financial' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Simplii Financial' ? '600' : '400'"
+            (mouseenter)="b7.style.background = '#eef3ee'; b7.style.color = '#1e3c2e'"
+            (mouseleave)="b7.style.background = bankInput.value === 'Simplii Financial' ? '#e3ece4' : 'transparent'; b7.style.color = bankInput.value === 'Simplii Financial' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Simplii Financial'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Simplii Financial</span><span *ngIf="bankInput.value === 'Simplii Financial'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b8 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'tangerine'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'Tangerine' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'Tangerine' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'Tangerine' ? '600' : '400'"
+            (mouseenter)="b8.style.background = '#eef3ee'; b8.style.color = '#1e3c2e'"
+            (mouseleave)="b8.style.background = bankInput.value === 'Tangerine' ? '#e3ece4' : 'transparent'; b8.style.color = bankInput.value === 'Tangerine' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'Tangerine'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>Tangerine</span><span *ngIf="bankInput.value === 'Tangerine'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <button #b9 type="button" role="option"
+            [style.display]="bankDropdown.dataset['filter'] !== '1' || !bankInput.value.trim() || 'td canada trust'.includes(bankInput.value.trim().toLowerCase()) ? 'flex' : 'none'"
+            [style.background]="bankInput.value === 'TD Canada Trust' ? '#e3ece4' : 'transparent'"
+            [style.color]="bankInput.value === 'TD Canada Trust' ? '#1e3c2e' : '#1d2b23'"
+            [style.fontWeight]="bankInput.value === 'TD Canada Trust' ? '600' : '400'"
+            (mouseenter)="b9.style.background = '#eef3ee'; b9.style.color = '#1e3c2e'"
+            (mouseleave)="b9.style.background = bankInput.value === 'TD Canada Trust' ? '#e3ece4' : 'transparent'; b9.style.color = bankInput.value === 'TD Canada Trust' ? '#1e3c2e' : '#1d2b23'"
+            (mousedown)="$event.preventDefault(); bankInput.value = 'TD Canada Trust'; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'"
+            style="width: 100%; justify-content: space-between; align-items: center; text-align: left; border: none; border-radius: 8px; padding: 0.6rem 0.75rem; font-family: inherit; font-size: 0.92rem; cursor: pointer;">
+            <span>TD Canada Trust</span><span *ngIf="bankInput.value === 'TD Canada Trust'" style="color: #1e3c2e; font-size: 0.85rem;">✓</span>
+          </button>
+
+          <div
+            [style.display]="bankDropdown.dataset['filter'] === '1' && bankInput.value.trim() && !'bank of montreal (bmo)'.includes(bankInput.value.trim().toLowerCase()) && !'cibc'.includes(bankInput.value.trim().toLowerCase()) && !'desjardins'.includes(bankInput.value.trim().toLowerCase()) && !'eq bank'.includes(bankInput.value.trim().toLowerCase()) && !'national bank of canada'.includes(bankInput.value.trim().toLowerCase()) && !'rbc (royal bank of canada)'.includes(bankInput.value.trim().toLowerCase()) && !'scotiabank'.includes(bankInput.value.trim().toLowerCase()) && !'simplii financial'.includes(bankInput.value.trim().toLowerCase()) && !'tangerine'.includes(bankInput.value.trim().toLowerCase()) && !'td canada trust'.includes(bankInput.value.trim().toLowerCase()) ? 'block' : 'none'"
+            style="padding: 0.65rem 0.75rem; font-size: 0.875rem; color: #66736b; font-style: italic;"
+          >
+            No matching Canadian bank found.
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Add file (click or drag and drop) -->
+      <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+        <div style="position: relative; border: 1.5px dashed #c5cfc5; border-radius: 12px; background: #f5f6f1; padding: 1.25rem 1rem; text-align: center;">
+          <input
+            #statementFile
+            id="statement-file"
+            name="file"
+            type="file"
+            accept=".pdf,application/pdf"
+            required
+            (change)="0"
+            style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;"
+          />
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 0.4rem; pointer-events: none;">
+            <span style="display: inline-block; background: #ffffff; color: #1e3c2e; border: 1px solid #1e3c2e; border-radius: 8px; padding: 0.5rem 1.1rem; font-size: 0.9rem; font-weight: 600;">
+              + Add file
+            </span>
+            <span style="font-size: 0.85rem; color: #526057;">
+              {{ statementFile.files && statementFile.files.length ? statementFile.files.item(0)?.name : 'or drag and drop a PDF statement here' }}
+            </span>
+            <span style="font-size: 0.78rem; color: #7a867e;">PDF only</span>
+          </div>
+        </div>
+
+        <button
+          *ngIf="statementFile.files && statementFile.files.length"
+          type="button"
+          (click)="statementFile.value = ''"
+          style="align-self: flex-end; background: transparent; border: none; color: #9e3a32; font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0;"
+        >
+          Remove file
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; padding-top: 0.25rem;">
+        <button
+          #modalCancelBtn
+          type="button"
+          (mouseenter)="modalCancelBtn.style.background = '#f5f6f1'"
+          (mouseleave)="modalCancelBtn.style.background = '#ffffff'"
+          (click)="statementFile.value = ''; bankInput.value = ''; bankDropdown.dataset['filter'] = '0'; bankDropdown.style.display = 'none'; uploadDialog.close()"
+          style="background: #ffffff; color: #4a574f; border: 1px solid #d4dcd4; border-radius: 10px; padding: 0.65rem 1.2rem; font-family: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;"
+        >
+          Cancel
+        </button>
+        <button
+          #modalSubmitBtn
+          type="submit"
+          (mouseenter)="modalSubmitBtn.style.background = '#162e23'"
+          (mouseleave)="modalSubmitBtn.style.background = '#1e3c2e'"
+          style="background: #1e3c2e; color: #ffffff; border: none; border-radius: 10px; padding: 0.65rem 1.25rem; font-family: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;"
+        >
+          Upload Statement
+        </button>
+      </div>
+
+    </form>
+  </dialog>
 
   </ng-container>
 
