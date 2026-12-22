@@ -175,6 +175,8 @@ export class Dashboard implements OnInit {
         this.isUploadingStatement = false;
         if (err?.status === 401) {
           this.statementUploadError = 'Please sign in again before uploading a statement.';
+        } else if (err?.error?.status === 'Incorrect Bank & Statement Configuration') {
+          this.statementUploadError = 'Incorrect Bank & Statement Configuration';
         } else if (err?.error?.message) {
           this.statementUploadError = err.error.message;
         } else if (Array.isArray(err?.error?.warnings) && err.error.warnings.length > 0) {
