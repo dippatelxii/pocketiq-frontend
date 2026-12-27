@@ -1,0 +1,137 @@
+@if (completed()) {
+  <section class="card success">
+    <app-logo [size]="96" [wordmark]="false" [drop]="true" />
+    <app-step-header
+      heading="You're all set!"
+      description="Your setup is complete. Taking you to your dashboard..."
+    />
+    <a class="btn btn--primary" routerLink="/dashboard">Go to my dashboard</a>
+  </section>
+} @else {
+  <app-step-header
+    heading="Your financial overview is taking shape!"
+    description="Review the information you provided before completing your setup."
+  />
+
+  @if (store.unfinishedSteps().length) {
+    <div class="notice attention">
+      <app-icon name="info" />
+      <p>
+        You have an entry that isn't saved yet in
+        @for (unfinished of store.unfinishedSteps(); track unfinished.path; let last = $last) {
+          <a [routerLink]="['/onboarding', unfinished.path]">{{ unfinished.label }}</a>{{
+            last ? '.' : ', '
+          }}
+        }
+      </p>
+    </div>
+  }
+
+  <section class="card">
+    <header>
+      <h2>Student profile</h2>
+      <a class="btn btn--quiet btn--small" routerLink="/onboarding/profile">
+        Edit <span class="visually-hidden">student profile</span>
+      </a>
+    </header>
+    <dl>
+      @for (row of profileRows(); track row.label) {
+        <div>
+          <dt>{{ row.label }}</dt>
+          <dd>{{ row.value }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  @for (section of sections(); track section.step) {
+    <section class="card">
+      <header>
+        <h2>{{ section.title }}</h2>
+        <a class="btn btn--quiet btn--small" [routerLink]="['/onboarding', section.step]">
+          {{ section.records.length ? 'Edit' : 'Add' }}
+          <span class="visually-hidden">{{ section.title }}</span>
+        </a>
+      </header>
+      @if (section.records.length) {
+        <ul>
+          @for (record of section.records; track $index) {
+            <li>
+              <div>
+                <h3>{{ record.title }}</h3>
+                <p class="muted">{{ record.detail }}</p>
+              </div>
+              <p class="amount money">{{ record.amount }}</p>
+            </li>
+          }
+          @if (section.total; as total) {
+            <li class="sum">
+              <p>{{ total.label }}</p>
+              <p class="amount money">{{ total.value }}</p>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">{{ section.empty }}</p>
+      }
+    </section>
+  }
+
+  <section class="card">
+    <header>
+      <h2>Preferences</h2>
+      <a class="btn btn--quiet btn--small" routerLink="/onboarding/goals">
+        Edit <span class="visually-hidden">preferences</span>
+      </a>
+    </header>
+    <dl>
+      @for (row of preferenceRows(); track row.label) {
+        <div>
+          <dt>{{ row.label }}</dt>
+          <dd>{{ row.value }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  @if (missing().length && !checking()) {
+    <div class="notice attention">
+      <app-icon name="info" />
+      <div>
+        <h3>Before you can finish</h3>
+        <ul>
+          @for (item of missing(); track item.message) {
+            <li>
+              @if (item.step) {
+                <a [routerLink]="['/onboarding', item.step]">{{ item.message }}</a>
+              } @else {
+                {{ item.message }}
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="notice notice--error" role="alert">
+      <app-icon name="circle-alert" />
+      <p>{{ error() }}</p>
+    </div>
+  }
+
+  <div class="finish">
+    <a class="btn btn--quiet" routerLink="/onboarding/goals">
+      <app-icon name="arrow-left" [size]="18" /> Back
+    </a>
+    <button
+      type="button"
+      class="btn btn--primary"
+      [disabled]="checking() || completing() || missing().length > 0"
+      (click)="complete()"
+    >
+      {{ completing() ? 'Completing your setup...' : 'Complete Setup' }}
+    </button>
+  </div>
+}

@@ -1,0 +1,92 @@
+<header class="top">
+  <app-logo />
+  <span class="context">Student Onboarding</span>
+  @if (!completed()) {
+    <p class="save-state" role="status">
+      @switch (store.saveState()) {
+        @case ('saving') {
+          Saving your information...
+        }
+        @case ('saved') {
+          <app-icon name="check" [size]="16" /> Your information has been saved.
+        }
+      }
+    </p>
+    <button
+      type="button"
+      class="btn btn--secondary btn--small"
+      [disabled]="leaving()"
+      (click)="exit()"
+    >
+      Save and exit
+    </button>
+  }
+</header>
+
+<div class="layout" [class.single]="completed()">
+  @if (!completed()) {
+    <nav aria-label="Onboarding progress">
+      <p class="position">
+        <strong>{{ position() }}</strong>
+        <span class="current-label">{{ steps[index()].label }}</span>
+      </p>
+      <div
+        class="bar"
+        role="progressbar"
+        aria-label="Onboarding progress"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="stepCount"
+        [attr.aria-valuenow]="index()"
+        [attr.aria-valuetext]="position()"
+      >
+        <span [style.width.%]="(index() / stepCount) * 100"></span>
+      </div>
+
+      <ol>
+        @for (step of steps; track step.path; let i = $index) {
+          @let summary = store.summaries()[step.path];
+          <li [class.done]="summary" [class.current]="i === index()">
+            <a
+              [routerLink]="store.profile() || i === 0 ? ['/onboarding', step.path] : null"
+              [attr.aria-current]="i === index() ? 'step' : null"
+              [attr.aria-disabled]="store.profile() || i === 0 ? null : true"
+            >
+              <span class="marker" aria-hidden="true">
+                @if (summary) {
+                  <app-icon name="check" [size]="15" />
+                }
+              </span>
+              <span class="label">
+                {{ step.label }}
+                @if (summary) {
+                  <span class="visually-hidden">, added:</span>
+                  <small>{{ summary }}</small>
+                }
+              </span>
+            </a>
+          </li>
+        }
+      </ol>
+    </nav>
+  }
+
+  <main>
+    <router-outlet (activate)="activeStep.set($event)" />
+  </main>
+</div>
+
+<dialog #leaveDialog aria-labelledby="leave-title">
+  <h2 id="leave-title">Some of what you typed isn't saved</h2>
+  <p>
+    An entry is unfinished or couldn't be saved. If you leave now you'll lose that entry, but
+    everything saved earlier stays safe.
+  </p>
+  <div class="editor-actions">
+    <button type="button" class="btn btn--primary" (click)="leaveDialog.close()">
+      Keep editing
+    </button>
+    <button type="button" class="btn btn--quiet" (click)="leaveDialog.close(); leave()">
+      Leave without it
+    </button>
+  </div>
+</dialog>

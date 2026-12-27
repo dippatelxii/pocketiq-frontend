@@ -1,0 +1,122 @@
+<app-step-header
+  heading="Where does your money come from?"
+  description="Students often receive money from different sources. Add the sources that apply to you so PocketIQ can understand when money becomes available."
+  why="knowing when money arrives matters as much as knowing how much."
+/>
+
+@if (records.items().length) {
+  <h2 class="visually-hidden">Your funding sources</h2>
+  <ul class="record-list">
+    @for (source of records.items(); track source.id) {
+      @let summary = summarize(source);
+      <li>
+        <app-record-card
+          [icon]="summary.icon"
+          [title]="summary.title"
+          [detail]="summary.detail"
+          [amount]="summary.amount"
+          [disabled]="!!editor() || saving()"
+          (edit)="edit(source)"
+          (remove)="remove(source)"
+        />
+      </li>
+    }
+  </ul>
+}
+
+@if (listError()) {
+  <p class="notice notice--error" role="alert">
+    <app-icon name="circle-alert" /> {{ listError() }}
+  </p>
+}
+
+@if (editor()) {
+  <form class="card editor" [formGroup]="form" (ngSubmit)="save().subscribe()">
+    <h2>{{ option().label }}</h2>
+    <div class="form-grid">
+      <app-money-field
+        class="wide"
+        [label]="option().amountLabel"
+        [control]="form.controls.estimatedAmount"
+        [currency]="form.controls.currency"
+        [optional]="true"
+        hint="A rough number is fine. Leave it blank if you're not sure yet."
+      />
+
+      @if (option().frequency; as frequency) {
+        <app-field [label]="frequency.label" [control]="form.controls.frequency" [optional]="true">
+          <select appControl formControlName="frequency">
+            <option value="">Not sure yet</option>
+            @for (choice of frequency.choices; track choice.value) {
+              <option [value]="choice.value">{{ choice.label }}</option>
+            }
+          </select>
+        </app-field>
+      }
+
+      @if (option().asksAvailability) {
+        <app-choice-group
+          class="wide"
+          label="Can you use this money now?"
+          [control]="form.controls.available"
+          [choices]="availability"
+        />
+      }
+
+      @if (option().dateLabel && (!option().asksAvailability || expectedLater())) {
+        <app-field
+          [label]="option().dateLabel!"
+          [control]="form.controls.nextExpectedDate"
+          [optional]="!expectedLater()"
+        >
+          <input appControl type="date" formControlName="nextExpectedDate" />
+        </app-field>
+      }
+
+      <app-field
+        class="wide"
+        label="Name or short description"
+        [control]="form.controls.description"
+        [optional]="true"
+        hint="Helps you tell similar sources apart."
+      >
+        <input
+          appControl
+          type="text"
+          autocomplete="off"
+          [placeholder]="'e.g. ' + option().descriptionPlaceholder"
+          formControlName="description"
+        />
+      </app-field>
+    </div>
+
+    <app-editor-actions
+      [label]="editing() ? 'Save changes' : 'Add source'"
+      [saving]="saving()"
+      [error]="error()"
+      (cancelled)="closeEditor()"
+    />
+  </form>
+} @else {
+  <section class="step" style="gap: 0.75rem">
+    <h2>{{ records.items().length ? 'Add another source' : 'Choose a source to add' }}</h2>
+    <ul class="tiles">
+      @for (option of options; track option.type) {
+        <li>
+          <button type="button" class="tile" (click)="add({ sourceType: option.type })">
+            <app-icon [name]="option.icon" [size]="24" />
+            {{ option.label }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<app-step-navigation
+  [step]="step"
+  [skippable]="canSkip()"
+  [editing]="!!editor()"
+  [saving]="saving()"
+  (forward)="next()"
+/>

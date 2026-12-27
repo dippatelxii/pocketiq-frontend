@@ -1,0 +1,110 @@
+<app-step-header
+  heading="Do you have any big payments coming up?"
+  description="Let us know about important payments so PocketIQ can account for them when understanding your available money."
+  why="one tuition bill can change what's safe to spend for months."
+/>
+
+@if (records.items().length) {
+  <h2 class="visually-hidden">Your upcoming payments</h2>
+  <ul class="record-list">
+    @for (payment of records.items(); track payment.id) {
+      @let summary = summarize(payment);
+      <li>
+        <app-record-card
+          [icon]="summary.icon"
+          [title]="summary.title"
+          [detail]="summary.detail"
+          [amount]="summary.amount"
+          [disabled]="!!editor() || saving()"
+          (edit)="edit(payment)"
+          (remove)="remove(payment)"
+        >
+          <span class="status" [class.paid]="payment.isPaid">
+            {{ payment.isPaid ? 'Paid' : 'Not paid yet' }}
+          </span>
+          <button
+            type="button"
+            class="btn btn--quiet btn--small"
+            [disabled]="!!editor() || saving()"
+            [attr.aria-label]="
+              (payment.isPaid ? 'Mark as not paid: ' : 'Mark as paid: ') + payment.paymentName
+            "
+            (click)="togglePaid(payment)"
+          >
+            {{ payment.isPaid ? 'Mark as not paid' : 'Mark as paid' }}
+          </button>
+        </app-record-card>
+      </li>
+    }
+  </ul>
+}
+
+@if (listError()) {
+  <p class="notice notice--error" role="alert">
+    <app-icon name="circle-alert" /> {{ listError() }}
+  </p>
+}
+
+@if (editor()) {
+  <form class="card editor" [formGroup]="form" (ngSubmit)="save().subscribe()">
+    <h2>{{ editing() ? 'Edit payment' : 'Add a payment' }}</h2>
+    <div class="form-grid">
+      <app-field class="wide" label="Payment name" [control]="form.controls.paymentName">
+        <input
+          appControl
+          type="text"
+          autocomplete="off"
+          placeholder="e.g. Winter semester tuition"
+          formControlName="paymentName"
+        />
+      </app-field>
+
+      <app-money-field
+        label="Amount"
+        [control]="form.controls.amount"
+        [currencyCode]="editing()?.currency ?? 'CAD'"
+      />
+
+      <app-field label="Due date" [control]="form.controls.dueDate">
+        <input appControl type="date" formControlName="dueDate" />
+      </app-field>
+
+      <app-field class="wide" label="Notes" [control]="form.controls.notes" [optional]="true">
+        <textarea appControl rows="2" formControlName="notes"></textarea>
+      </app-field>
+    </div>
+
+    <app-editor-actions
+      [label]="editing() ? 'Save changes' : 'Add payment'"
+      [saving]="saving()"
+      [error]="error()"
+      (cancelled)="closeEditor()"
+    />
+  </form>
+} @else {
+  <section class="step" style="gap: 0.75rem">
+    <h2>{{ records.items().length ? 'Add another payment' : 'Choose a payment to add' }}</h2>
+    <ul class="tiles">
+      @for (suggestion of suggestions; track suggestion.label) {
+        <li>
+          <button
+            type="button"
+            class="tile"
+            (click)="add({ paymentName: suggestion.name ?? suggestion.label })"
+          >
+            <app-icon [name]="suggestion.icon" [size]="24" />
+            {{ suggestion.label }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<app-step-navigation
+  [step]="step"
+  [skippable]="canSkip()"
+  [editing]="!!editor()"
+  [saving]="saving()"
+  (forward)="next()"
+/>

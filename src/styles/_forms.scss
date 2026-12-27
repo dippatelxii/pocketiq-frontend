@@ -1,0 +1,82 @@
+.form-grid {
+  display: grid;
+  gap: 1.25rem;
+
+  @media (min-width: 620px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > .wide {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.field-optional {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.field-hint,
+.field-error {
+  margin-top: 0.4rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.field-hint {
+  color: var(--ink-soft);
+}
+
+.field-error {
+  color: var(--danger);
+  font-weight: 550;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.6rem 0.9rem;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius-s);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: var(--ink-soft);
+  }
+
+  &:focus {
+    border-color: var(--primary);
+    outline: 3px solid color-mix(in srgb, var(--primary) 25%, transparent);
+    outline-offset: 0;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+}
+
+select.input {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352675f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.8rem center;
+  background-repeat: no-repeat;
+  background-size: 1.1rem;
+}
+
+input[type='date'].input {
+  appearance: none;
+  text-align: left;
+}

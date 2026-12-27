@@ -1,0 +1,121 @@
+<app-step-header
+  heading="What are your regular expenses?"
+  description="Add the expenses you regularly pay so we can understand your monthly financial commitments."
+  why="regular bills are the part of your money that's already spoken for."
+/>
+
+@if (records.items().length) {
+  <h2 class="visually-hidden">Your regular expenses</h2>
+  <div class="record-list">
+    <ul class="record-list">
+      @for (expense of records.items(); track expense.id) {
+        @let summary = summarize(expense);
+        <li>
+          <app-record-card
+            [icon]="summary.icon"
+            [title]="summary.title"
+            [detail]="summary.detail"
+            [amount]="summary.amount"
+            [disabled]="!!editor() || saving()"
+            (edit)="edit(expense)"
+            (remove)="remove(expense)"
+          />
+        </li>
+      }
+    </ul>
+    <div class="total">
+      <p>
+        Average per month
+        <span class="field-hint" style="display: block; margin: 0">
+          Weekly and yearly expenses are spread out evenly.
+        </span>
+      </p>
+      <strong class="money">{{ total() }}</strong>
+    </div>
+  </div>
+}
+
+@if (listError()) {
+  <p class="notice notice--error" role="alert">
+    <app-icon name="circle-alert" /> {{ listError() }}
+  </p>
+}
+
+@if (editor()) {
+  <form class="card editor" [formGroup]="form" (ngSubmit)="save().subscribe()">
+    <h2>{{ editing() ? 'Edit expense' : 'Add an expense' }}</h2>
+    <div class="form-grid">
+      <app-field label="Expense name" [control]="form.controls.expenseName">
+        <input
+          appControl
+          type="text"
+          autocomplete="off"
+          placeholder="e.g. Gym membership"
+          formControlName="expenseName"
+        />
+      </app-field>
+
+      <app-field label="Category" [control]="form.controls.category">
+        <select appControl formControlName="category">
+          @for (category of categories; track category.value) {
+            <option [value]="category.value">{{ category.label }}</option>
+          }
+        </select>
+      </app-field>
+
+      <app-money-field
+        label="Amount"
+        [control]="form.controls.amount"
+        [currencyCode]="editing()?.currency ?? 'CAD'"
+      />
+
+      <app-field label="How often do you pay it?" [control]="form.controls.frequency">
+        <select appControl formControlName="frequency">
+          @for (frequency of frequencies; track frequency.value) {
+            <option [value]="frequency.value">{{ frequency.label }}</option>
+          }
+        </select>
+      </app-field>
+
+      <app-choice-group
+        class="wide"
+        label="Does the amount change?"
+        [control]="form.controls.expenseType"
+        [choices]="expenseTypes"
+      />
+
+      <app-field label="Next due date" [control]="form.controls.nextDueDate" [optional]="true">
+        <input appControl type="date" formControlName="nextDueDate" />
+      </app-field>
+    </div>
+
+    <app-editor-actions
+      [label]="editing() ? 'Save changes' : 'Add expense'"
+      [saving]="saving()"
+      [error]="error()"
+      (cancelled)="closeEditor()"
+    />
+  </form>
+} @else {
+  <section class="step" style="gap: 0.75rem">
+    <h2>{{ records.items().length ? 'Add another expense' : 'Choose an expense to add' }}</h2>
+    <ul class="tiles">
+      @for (category of categories; track category.value) {
+        <li>
+          <button type="button" class="tile" (click)="addCategory(category.value)">
+            <app-icon [name]="category.icon" [size]="24" />
+            {{ category.label }}
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<app-step-navigation
+  [step]="step"
+  [skippable]="canSkip()"
+  [editing]="!!editor()"
+  [saving]="saving()"
+  (forward)="next()"
+/>

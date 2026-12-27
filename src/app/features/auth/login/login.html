@@ -1,0 +1,26 @@
+<app-auth-layout heading="Welcome back" description="Sign in to continue where you left off.">
+  @if (error()) {
+    <p class="notice notice--error" role="alert"><app-icon name="circle-alert" /> {{ error() }}</p>
+  } @else if (notice()) {
+    <p class="notice" role="status"><app-icon name="info" /> {{ notice() }}</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <app-field label="Email" [control]="form.controls.email">
+      <input appControl type="email" autocomplete="username" formControlName="email" />
+    </app-field>
+    <app-field label="Password" [control]="form.controls.password">
+      <input
+        appControl
+        type="password"
+        autocomplete="current-password"
+        formControlName="password"
+      />
+    </app-field>
+    <button type="submit" class="btn btn--primary btn--block" [disabled]="submitting()">
+      {{ submitting() ? 'Signing in...' : 'Sign in' }}
+    </button>
+  </form>
+
+  <p class="switch">New to PocketIQ? <a routerLink="/register">Create an account</a></p>
+</app-auth-layout>

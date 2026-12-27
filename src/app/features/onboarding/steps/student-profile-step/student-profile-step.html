@@ -1,0 +1,75 @@
+<app-step-header
+  heading="Let's get to know you"
+  description="Tell us a little about your studies so we can understand your financial timeline."
+  why="your program dates tell us how long your money needs to last."
+/>
+
+<form class="card" id="profile-form" [formGroup]="form" (ngSubmit)="next()">
+  @if (user(); as user) {
+    <div class="account">
+      <span class="initials" aria-hidden="true">{{ user.firstName[0] }}{{ user.lastName[0] }}</span>
+      <div>
+        <h2>{{ user.firstName }} {{ user.lastName }}</h2>
+        <p class="muted">{{ user.email }}</p>
+      </div>
+    </div>
+  }
+
+  <div class="form-grid">
+    <app-field class="wide" label="University or college" [control]="form.controls.institutionName">
+      <input
+        appControl
+        type="text"
+        autocomplete="off"
+        placeholder="e.g. Conestoga College"
+        formControlName="institutionName"
+      />
+    </app-field>
+
+    <app-field label="Program" [control]="form.controls.programName">
+      <input
+        appControl
+        type="text"
+        autocomplete="off"
+        placeholder="e.g. Software Engineering"
+        formControlName="programName"
+      />
+    </app-field>
+
+    <app-field label="Province or territory" [control]="form.controls.province">
+      <select appControl formControlName="province">
+        <option value="" disabled>Select one</option>
+        @for (province of provinces; track province[0]) {
+          <option [value]="province[0]">{{ province[1] }}</option>
+        }
+      </select>
+    </app-field>
+
+    <app-field label="Program start date" [control]="form.controls.programStartDate">
+      <input appControl type="date" formControlName="programStartDate" />
+    </app-field>
+
+    <app-field label="Expected graduation date" [control]="form.controls.expectedGraduationDate">
+      <input appControl type="date" formControlName="expectedGraduationDate" />
+    </app-field>
+
+    <app-choice-group
+      class="wide"
+      label="Are you an international student studying in Canada?"
+      [control]="form.controls.internationalStudent"
+      [choices]="yesNo"
+      [optional]="true"
+    />
+  </div>
+</form>
+
+@if (error()) {
+  <p class="notice notice--error" role="alert"><app-icon name="circle-alert" /> {{ error() }}</p>
+}
+
+<p class="notice">
+  <app-icon name="shield-check" />
+  We never ask for your SIN, passport number or immigration documents.
+</p>
+
+<app-step-navigation [step]="step" [saving]="saving()" (forward)="next()" />

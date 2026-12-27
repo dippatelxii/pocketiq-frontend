@@ -1,0 +1,19 @@
+form {
+  display: grid;
+  gap: 1.15rem;
+  margin-top: 1.75rem;
+}
+
+.names {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1.15rem;
+}
+
+.notice {
+  margin-top: 1.25rem;
+}
+
+.switch {
+  margin-top: 1.5rem;
+}
